@@ -133,4 +133,48 @@ test.describe('post embedding and topics', () => {
 			await other.dispose();
 		}
 	});
+
+	test('similarity pointers turn into posts, in order, without deleted ones', async ({
+		userApi,
+		guestApi,
+	}) => {
+		const make = async (content: string, axis: number, tilt = 0) =>
+			(
+				await (
+					await userApi.post(postsUrl, {
+						data: {
+							content,
+							embedding: { modelID: MODEL, vector: unit(axis, axis + 1, tilt) },
+						},
+					})
+				).json()
+			).post;
+		const [near, far] = [await make('near post', 360), await make('far post', 360, 1)];
+		const gone = await make('gone post', 360);
+
+		try {
+			await userApi.delete(`${postsUrl}/${gone.postID}`);
+
+			const ids = await nearest(userApi, 360);
+			expect(ids.slice(0, 2)).toEqual([near.postID, far.postID]);
+
+			const batch = await guestApi.post(`${postsUrl}/batch`, {
+				data: { ids: [far.postID, gone.postID, near.postID] },
+			});
+			const { posts } = await batch.json();
+			expect(posts.map((p: { content: string }) => p.content)).toEqual([
+				'far post',
+				'near post',
+			]);
+			expect(posts[0]).toMatchObject({ likeCount: 0, viewCount: 0, replyCount: 0 });
+
+			for (const bad of [[], ['nope'], [near.postID, near.postID]]) {
+				const refused = await guestApi.post(`${postsUrl}/batch`, { data: { ids: bad } });
+				expect(refused.status()).toBe(400);
+			}
+		} finally {
+			await userApi.delete(`${postsUrl}/${near.postID}`);
+			await userApi.delete(`${postsUrl}/${far.postID}`);
+		}
+	});
 });

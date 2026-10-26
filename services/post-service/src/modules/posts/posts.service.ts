@@ -421,6 +421,22 @@ export async function getFeed(
 	);
 }
 
+/**
+ * The live posts among `ids`, in the order asked: how a client turns the pointers a similarity
+ * search returned into posts. Deleted and unknown ids are simply absent.
+ */
+export async function getPostsByIDs(
+	ids: string[],
+	userServiceUrl?: string,
+	viewerID?: string | null,
+) {
+	const rows = await prisma.post.findMany({ where: { postID: { in: ids }, deletedAt: null } });
+	const byID = new Map(rows.map((row) => [row.postID, row]));
+	const ordered = ids.flatMap((id) => byID.get(id) ?? []);
+
+	return decoratePosts(ordered, { withAuthors: true, userServiceUrl, viewerID });
+}
+
 // Public: anyone can view a single post (matches the feed and per-author listing, both public).
 // `ancestors` is the chain of posts it answers, the first post of the thread first.
 export async function getPostByID(

@@ -310,6 +310,11 @@ export interface Types {
 				};
 				res: { success: boolean; post?: FeedPost; errorDetails?: BaseErrorResponse };
 			};
+			/** Turns pointers (ids from a similarity search) into live posts, in the order given. */
+			batch: {
+				req: { ids: string[] };
+				res: { success: boolean; posts?: FeedPost[]; errorDetails?: BaseErrorResponse };
+			};
 			remove: {
 				req: { postID: string };
 				res: { success: boolean; errorDetails?: BaseErrorResponse };

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { POST_TOPICS_MAX } from '@the-scroll/types';
 
 const SUM_TOLERANCE = 0.01;
+const BATCH_MAX = 50;
 
 // Shape only. Whether the model is known and the size fits it is vector-service's call.
 const embeddingShape = z.strictObject({
@@ -31,4 +32,13 @@ const topicsShape = z
 export const semanticsSchema = z.object({
 	embedding: embeddingShape.optional(),
 	topics: topicsShape.optional(),
+});
+
+/** Pointers to turn into posts: unique uuids, a bounded number. */
+export const batchSchema = z.strictObject({
+	ids: z
+		.array(z.uuid())
+		.min(1)
+		.max(BATCH_MAX)
+		.refine((ids) => new Set(ids).size === ids.length),
 });

@@ -10,7 +10,7 @@ import { validateUserSessionViaService } from '../../lib/authValidator';
 import { fetchFollowingIDs } from '../../lib/following';
 import type { Notifier } from '../../lib/notifier';
 import type { VectorClient } from '../../lib/vectors';
-import { semanticsSchema } from './semantics';
+import { batchSchema, semanticsSchema } from './semantics';
 import {
 	BAN_REASON_MAX_LENGTH,
 	POST_CONTENT_MAX_LENGTH,
@@ -28,6 +28,7 @@ import {
 	getFeed,
 	getModerationPosts,
 	getPostByID,
+	getPostsByIDs,
 	getPostsByAuthor,
 	getPostsByHashtag,
 	getReplies,
@@ -373,6 +374,29 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 	);
 
 	// Two path segments, so it cannot be taken for a post id.
+	// Public like the listings. Takes pointers (from a similarity search) and returns the posts,
+	// so the server never decides which posts a person sees.
+	fastify.post<{
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		Body: Types['api']['posts']['batch']['req'];
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		Reply: Types['api']['posts']['batch']['res'];
+	}>('/batch', async (request, reply) => {
+		const parsed = batchSchema.safeParse(request.body);
+
+		if (!parsed.success) {
+			return reply.code(400).send(failResponse('malformedPostID', 'Post ids are invalid.'));
+		}
+
+		const posts = await getPostsByIDs(
+			parsed.data.ids,
+			options.userServiceUrl,
+			await viewerOf(request),
+		);
+
+		return reply.code(200).send(okResponse({ posts }));
+	});
+
 	fastify.get<{
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		Querystring: { limit?: string };
