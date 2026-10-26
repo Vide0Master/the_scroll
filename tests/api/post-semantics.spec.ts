@@ -1,0 +1,136 @@
+import type { APIRequestContext } from '@playwright/test';
+import { API_URL } from '../support/env';
+import { expect, test } from '../support/fixtures';
+import { signIn } from '../support/session';
+import { MODEL, unit } from '../support/vectors';
+
+const postsUrl = `${API_URL}/posts`;
+const vectorsUrl = `${API_URL}/vectors/search`;
+
+const topics = [
+	{ tag: 'music', weight: 0.7 },
+	{ tag: 'travel', weight: 0.3 },
+];
+
+async function nearest(api: APIRequestContext, axis: number) {
+	const response = await api.post(vectorsUrl, {
+		data: { modelID: MODEL, vector: unit(axis), limit: 50 },
+	});
+	// Orthogonal vectors score 0 and only fill the list; they are not "found".
+	return (await response.json()).candidates
+		.filter((c: { score: number }) => c.score > 0.5)
+		.map((c: { postID: string }) => c.postID);
+}
+
+test.describe('post embedding and topics', () => {
+	test('a post with an embedding is found by similarity and forgotten when deleted', async ({
+		userApi,
+	}) => {
+		const created = await userApi.post(postsUrl, {
+			data: {
+				content: 'semantic post',
+				embedding: { modelID: MODEL, vector: unit(370) },
+				topics,
+			},
+		});
+		const { post } = await created.json();
+
+		expect(created.status()).toBe(201);
+		expect(post.topics).toEqual(topics);
+		expect(await nearest(userApi, 370)).toContain(post.postID);
+
+		expect((await userApi.delete(`${postsUrl}/${post.postID}`)).status()).toBe(200);
+		expect(await nearest(userApi, 370)).not.toContain(post.postID);
+	});
+
+	test('a post still works without them', async ({ userApi }) => {
+		const created = await userApi.post(postsUrl, { data: { content: 'plain post' } });
+
+		expect(created.status()).toBe(201);
+		expect((await created.json()).post.topics).toEqual([]);
+	});
+
+	test('topics must be a distribution of a few distinct tags', async ({ userApi }) => {
+		const bad = [
+			// The "maximum for every topic" attempt.
+			[
+				{ tag: 'music', weight: 1 },
+				{ tag: 'travel', weight: 1 },
+			],
+			[{ tag: 'music', weight: 0.5 }],
+			[
+				{ tag: 'music', weight: 0.5 },
+				{ tag: 'music', weight: 0.5 },
+			],
+			Array.from({ length: 6 }, (_, i) => ({ tag: `t${i}`, weight: 1 / 6 })),
+			[{ tag: 'Not A Slug', weight: 1 }],
+			[
+				{ tag: 'music', weight: -0.5 },
+				{ tag: 'travel', weight: 1.5 },
+			],
+			[],
+		];
+
+		for (const badTopics of bad) {
+			const response = await userApi.post(postsUrl, {
+				data: { content: 'bad topics', topics: badTopics },
+			});
+			expect(response.status()).toBe(400);
+			expect((await response.json()).errorDetails.code).toBe('invalidSemantics');
+		}
+	});
+
+	test('an embedding that does not fit the model is refused, the post is not created', async ({
+		userApi,
+		account,
+	}) => {
+		const bad = [
+			{ modelID: MODEL, vector: unit(370).map((x) => x * 9) },
+			{ modelID: MODEL, vector: unit(370).slice(2) },
+			{ modelID: 'unknown-model', vector: unit(370) },
+		];
+
+		for (const embedding of bad) {
+			const response = await userApi.post(postsUrl, {
+				data: { content: 'bad embedding', embedding },
+			});
+			expect(response.status()).toBe(400);
+		}
+
+		const own = await (await userApi.get(`${postsUrl}/user/${account.userID}`)).json();
+		expect(own.posts.filter((p: { content: string }) => p.content === 'bad embedding')).toEqual(
+			[],
+		);
+	});
+
+	test("nobody can overwrite another author's pointer by editing", async ({
+		userApi,
+		otherAccount,
+		playwright,
+	}) => {
+		const other = await signIn(playwright, otherAccount);
+		const created = await userApi.post(postsUrl, {
+			data: { content: 'mine', embedding: { modelID: MODEL, vector: unit(371) } },
+		});
+		const { post } = await created.json();
+
+		try {
+			const stolen = await other.patch(`${postsUrl}/${post.postID}`, {
+				data: { content: 'taken', embedding: { modelID: MODEL, vector: unit(372) } },
+			});
+			expect(stolen.status()).toBe(404);
+			expect(await nearest(userApi, 371)).toContain(post.postID);
+			expect(await nearest(userApi, 372)).not.toContain(post.postID);
+
+			const edited = await userApi.patch(`${postsUrl}/${post.postID}`, {
+				data: { content: 'moved', embedding: { modelID: MODEL, vector: unit(372) } },
+			});
+			expect(edited.status()).toBe(200);
+			expect(await nearest(userApi, 372)).toContain(post.postID);
+			expect(await nearest(userApi, 371)).not.toContain(post.postID);
+		} finally {
+			await userApi.delete(`${postsUrl}/${post.postID}`);
+			await other.dispose();
+		}
+	});
+});

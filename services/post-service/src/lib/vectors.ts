@@ -1,0 +1,66 @@
+import { INTERNAL_TOKEN_HEADER } from '@the-scroll/backend-core';
+import type { PostEmbedding } from '@the-scroll/types';
+
+export type EmbeddingCheck = 'ok' | 'invalid' | 'unavailable';
+
+/** Pointer storage of vector-service. Only the pointer is kept there; the post stays here. */
+export interface VectorClient {
+	/** Is this vector one that vector-service would accept (known model, size, unit length)? */
+	check(embedding: PostEmbedding): Promise<EmbeddingCheck>;
+	put(postID: string, embedding: PostEmbedding): Promise<void>;
+	remove(postID: string): Promise<void>;
+}
+
+/**
+ * Best effort by design, like the notifier: a post stays valid without its pointer (it just
+ * cannot be found by similarity), so an unreachable vector-service never fails a post write.
+ */
+export function createVectorClient(options: { url?: string; token?: string }): VectorClient {
+	async function call(method: string, path: string, body?: unknown) {
+		if (!options.url || !options.token) {
+			return null;
+		}
+
+		try {
+			return await fetch(`${options.url}/internal/vectors${path}`, {
+				method,
+				headers: {
+					[INTERNAL_TOKEN_HEADER]: options.token,
+					// Fastify refuses a JSON content type on a request without a body.
+					// eslint-disable-next-line @typescript-eslint/naming-convention
+					...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+				},
+				body: body === undefined ? undefined : JSON.stringify(body),
+			});
+		} catch (error) {
+			console.error('Vector-service is unreachable:', error);
+			return null;
+		}
+	}
+
+	return {
+		async check(embedding) {
+			const response = await call('POST', '/check', embedding);
+
+			if (!response) {
+				return 'unavailable';
+			}
+
+			return response.ok ? 'ok' : response.status === 400 ? 'invalid' : 'unavailable';
+		},
+		async put(postID, embedding) {
+			const response = await call('PUT', `/${postID}`, embedding);
+
+			if (response && !response.ok) {
+				console.error(`Vector for ${postID} was refused: status ${response.status}`);
+			}
+		},
+		async remove(postID) {
+			const response = await call('DELETE', `/${postID}`);
+
+			if (response && !response.ok) {
+				console.error(`Vector of ${postID} was not removed: status ${response.status}`);
+			}
+		},
+	};
+}

@@ -54,7 +54,7 @@ const areas = [
 	{ name: 'replies', files: ['api/replies.spec.ts', 'e2e/replies.spec.ts'] },
 	{ name: 'entities', files: ['api/entities.spec.ts', 'e2e/entities.spec.ts'] },
 	{ name: 'media', files: 'api/media.spec.ts' },
-	{ name: 'vectors', files: 'api/vectors.spec.ts' },
+	{ name: 'vectors', files: ['api/vectors.spec.ts', 'api/post-semantics.spec.ts'] },
 	{ name: 'cache', files: 'api/cache.spec.ts' },
 	{ name: 'media-lifecycle', files: 'api/media-lifecycle.spec.ts' },
 ];

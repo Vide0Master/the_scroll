@@ -20,6 +20,8 @@ model Post {
   // Soft delete: the row stays so threads keep their shape and clients can say "deleted by the
   // author". Content and media are cleared at the same time, so nothing of the post survives.
   deletedAt DateTime?
+  // Topic distribution [{tag, weight}] the author's device computed; only its shape is checked.
+  topics    Json?
   // Set when a moderator (not the author) deleted it; the reason is for the record only and
   // never sent to clients. removedByID is a user-service id, not a foreign key.
   removedByID   String?

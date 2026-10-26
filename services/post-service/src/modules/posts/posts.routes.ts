@@ -9,6 +9,8 @@ import {
 import { validateUserSessionViaService } from '../../lib/authValidator';
 import { fetchFollowingIDs } from '../../lib/following';
 import type { Notifier } from '../../lib/notifier';
+import type { VectorClient } from '../../lib/vectors';
+import { semanticsSchema } from './semantics';
 import {
 	BAN_REASON_MAX_LENGTH,
 	POST_CONTENT_MAX_LENGTH,
@@ -49,6 +51,7 @@ export interface PostsRoutesOptions {
 	userServiceUrl: string;
 	media: MediaUsageClient;
 	notifier: Notifier;
+	vectors: VectorClient;
 }
 
 // Media-service refused the files or is down: the write did not happen.
@@ -119,6 +122,36 @@ function sendValidationError(reply: FastifyReply, code: string) {
 }
 
 export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastify, options) => {
+	// The optional embedding and topics a client computed. Null means the reply was already sent.
+	const readSemantics = async (
+		reply: FastifyReply,
+		body: { embedding?: unknown; topics?: unknown },
+	) => {
+		const parsed = semanticsSchema.safeParse({
+			embedding: body.embedding,
+			topics: body.topics,
+		});
+
+		if (!parsed.success) {
+			void reply
+				.code(400)
+				.send(failResponse('invalidSemantics', 'Embedding or topics are invalid.'));
+			return null;
+		}
+
+		if (
+			parsed.data.embedding &&
+			(await options.vectors.check(parsed.data.embedding)) === 'invalid'
+		) {
+			void reply
+				.code(400)
+				.send(failResponse('invalidSemantics', 'Embedding does not fit the model.'));
+			return null;
+		}
+
+		return parsed.data;
+	};
+
 	// Listings are public, but a signed-in viewer also learns which posts they liked. A missing or
 	// stale session just means "nobody": it must not turn a public read into a 401.
 	const viewerOf = async (request: FastifyRequest): Promise<string | null> => {
@@ -145,6 +178,12 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return sendValidationError(reply, validationError);
 		}
 
+		const semantics = await readSemantics(reply, request.body);
+
+		if (!semantics) {
+			return reply;
+		}
+
 		if (
 			parentPostID !== undefined &&
 			(typeof parentPostID !== 'string' ||
@@ -163,7 +202,12 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				parentPostID,
 				options.userServiceUrl,
 				options.notifier,
+				semantics.topics,
 			);
+
+			if (semantics.embedding) {
+				await options.vectors.put(post.postID, semantics.embedding);
+			}
 
 			return reply.code(201).send(
 				okResponse({
@@ -207,6 +251,12 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return sendValidationError(reply, validationError);
 		}
 
+		const semantics = await readSemantics(reply, request.body);
+
+		if (!semantics) {
+			return reply;
+		}
+
 		let post;
 
 		try {
@@ -217,6 +267,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				mediaUrls || [],
 				options.media,
 				options.userServiceUrl,
+				semantics.topics,
 			);
 		} catch (error) {
 			return sendMediaError(reply, error);
@@ -228,6 +279,11 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return reply
 				.code(404)
 				.send(failResponse('postNotFound', 'Post not found or not editable by you.'));
+		}
+
+		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
+		if (semantics.embedding) {
+			await options.vectors.put(postID, semantics.embedding);
 		}
 
 		return reply.code(200).send(
@@ -257,6 +313,8 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 					.code(404)
 					.send(failResponse('postNotFound', 'Post not found or not deletable by you.'));
 			}
+
+			await options.vectors.remove(postID);
 
 			return reply.code(200).send(okResponse({}));
 		} catch (error) {
@@ -304,6 +362,8 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 						.code(404)
 						.send(failResponse('postNotFound', 'Post not found or already deleted.'));
 				}
+
+				await options.vectors.remove(postID);
 
 				return reply.code(200).send(okResponse({}));
 			} catch (error) {

@@ -29,6 +29,21 @@ export type MailStatus = 'PENDING' | 'SENT' | 'FAILED' | 'CONFIRMED';
 export const POST_CONTENT_MAX_LENGTH = 2000;
 export const POST_MEDIA_MAX_FILES = 12;
 export const MEDIA_MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+/** A post names at most this many topics; their weights are a distribution (sum 1). */
+export const POST_TOPICS_MAX = 5;
+
+/** Computed on the author's device. The server checks its shape and stores it, nothing more. */
+export interface PostEmbedding {
+	modelID: string;
+	/** Unit length (L2 norm 1), so a vector cannot look closer to everyone by being scaled up. */
+	vector: number[];
+}
+
+/** One topic of a post and how strongly it applies; all weights of a post sum to 1. */
+export interface PostTopic {
+	tag: string;
+	weight: number;
+}
 
 export interface ThemeColors {
 	background: string;
@@ -127,6 +142,8 @@ export interface FeedPost {
 	replyCount: number;
 	/** Usernames mentioned in `content` that belong to real accounts; only these become links. */
 	mentions: string[];
+	/** Topic distribution the author's device computed; empty when the post has none. */
+	topics: PostTopic[];
 	likeCount: number;
 	/** The viewer liked it; always false without a session. */
 	likedByMe: boolean;
@@ -275,11 +292,22 @@ export interface Types {
 		posts: {
 			create: {
 				/** With `parentPostID` the new post is a reply to that post. */
-				req: { content: string; mediaUrls?: string[]; parentPostID?: string };
+				req: {
+					content: string;
+					mediaUrls?: string[];
+					parentPostID?: string;
+					embedding?: PostEmbedding;
+					topics?: PostTopic[];
+				};
 				res: { success: boolean; post?: FeedPost; errorDetails?: BaseErrorResponse };
 			};
 			update: {
-				req: { content: string; mediaUrls?: string[] };
+				req: {
+					content: string;
+					mediaUrls?: string[];
+					embedding?: PostEmbedding;
+					topics?: PostTopic[];
+				};
 				res: { success: boolean; post?: FeedPost; errorDetails?: BaseErrorResponse };
 			};
 			remove: {

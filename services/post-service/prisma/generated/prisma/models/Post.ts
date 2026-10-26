@@ -54,6 +54,7 @@ export type PostCountAggregateOutputType = {
   media: number
   parentPostID: number
   deletedAt: number
+  topics: number
   removedByID: number
   removalReason: number
   createdAt: number
@@ -93,6 +94,7 @@ export type PostCountAggregateInputType = {
   media?: true
   parentPostID?: true
   deletedAt?: true
+  topics?: true
   removedByID?: true
   removalReason?: true
   createdAt?: true
@@ -179,6 +181,7 @@ export type PostGroupByOutputType = {
   media: string[]
   parentPostID: string | null
   deletedAt: Date | null
+  topics: runtime.JsonValue | null
   removedByID: string | null
   removalReason: string | null
   createdAt: Date
@@ -213,6 +216,7 @@ export type PostWhereInput = {
   media?: Prisma.StringNullableListFilter<"Post">
   parentPostID?: Prisma.StringNullableFilter<"Post"> | string | null
   deletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  topics?: Prisma.JsonNullableFilter<"Post">
   removedByID?: Prisma.StringNullableFilter<"Post"> | string | null
   removalReason?: Prisma.StringNullableFilter<"Post"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
@@ -232,6 +236,7 @@ export type PostOrderByWithRelationInput = {
   media?: Prisma.SortOrder
   parentPostID?: Prisma.SortOrderInput | Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  topics?: Prisma.SortOrderInput | Prisma.SortOrder
   removedByID?: Prisma.SortOrderInput | Prisma.SortOrder
   removalReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -254,6 +259,7 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   media?: Prisma.StringNullableListFilter<"Post">
   parentPostID?: Prisma.StringNullableFilter<"Post"> | string | null
   deletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  topics?: Prisma.JsonNullableFilter<"Post">
   removedByID?: Prisma.StringNullableFilter<"Post"> | string | null
   removalReason?: Prisma.StringNullableFilter<"Post"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
@@ -273,6 +279,7 @@ export type PostOrderByWithAggregationInput = {
   media?: Prisma.SortOrder
   parentPostID?: Prisma.SortOrderInput | Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  topics?: Prisma.SortOrderInput | Prisma.SortOrder
   removedByID?: Prisma.SortOrderInput | Prisma.SortOrder
   removalReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -292,6 +299,7 @@ export type PostScalarWhereWithAggregatesInput = {
   media?: Prisma.StringNullableListFilter<"Post">
   parentPostID?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  topics?: Prisma.JsonNullableWithAggregatesFilter<"Post">
   removedByID?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   removalReason?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
@@ -304,6 +312,7 @@ export type PostCreateInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -323,6 +332,7 @@ export type PostUncheckedCreateInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -340,6 +350,7 @@ export type PostUpdateInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -359,6 +370,7 @@ export type PostUncheckedUpdateInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -377,6 +389,7 @@ export type PostCreateManyInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -389,6 +402,7 @@ export type PostUpdateManyMutationInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -402,6 +416,7 @@ export type PostUncheckedUpdateManyInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -438,6 +453,7 @@ export type PostCountOrderByAggregateInput = {
   media?: Prisma.SortOrder
   parentPostID?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  topics?: Prisma.SortOrder
   removedByID?: Prisma.SortOrder
   removalReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -618,6 +634,7 @@ export type PostCreateWithoutRepliesInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -636,6 +653,7 @@ export type PostUncheckedCreateWithoutRepliesInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -657,6 +675,7 @@ export type PostCreateWithoutParentInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -674,6 +693,7 @@ export type PostUncheckedCreateWithoutParentInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -712,6 +732,7 @@ export type PostUpdateWithoutRepliesInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -730,6 +751,7 @@ export type PostUncheckedUpdateWithoutRepliesInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -766,6 +788,7 @@ export type PostScalarWhereInput = {
   media?: Prisma.StringNullableListFilter<"Post">
   parentPostID?: Prisma.StringNullableFilter<"Post"> | string | null
   deletedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  topics?: Prisma.JsonNullableFilter<"Post">
   removedByID?: Prisma.StringNullableFilter<"Post"> | string | null
   removalReason?: Prisma.StringNullableFilter<"Post"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
@@ -778,6 +801,7 @@ export type PostCreateWithoutTagsInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -796,6 +820,7 @@ export type PostUncheckedCreateWithoutTagsInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -828,6 +853,7 @@ export type PostUpdateWithoutTagsInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -846,6 +872,7 @@ export type PostUncheckedUpdateWithoutTagsInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -862,6 +889,7 @@ export type PostCreateWithoutMentionsInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -880,6 +908,7 @@ export type PostUncheckedCreateWithoutMentionsInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -912,6 +941,7 @@ export type PostUpdateWithoutMentionsInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -930,6 +960,7 @@ export type PostUncheckedUpdateWithoutMentionsInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -946,6 +977,7 @@ export type PostCreateWithoutLikesInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -964,6 +996,7 @@ export type PostUncheckedCreateWithoutLikesInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -996,6 +1029,7 @@ export type PostUpdateWithoutLikesInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1014,6 +1048,7 @@ export type PostUncheckedUpdateWithoutLikesInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1030,6 +1065,7 @@ export type PostCreateWithoutViewsInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -1048,6 +1084,7 @@ export type PostUncheckedCreateWithoutViewsInput = {
   media?: Prisma.PostCreatemediaInput | string[]
   parentPostID?: string | null
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -1080,6 +1117,7 @@ export type PostUpdateWithoutViewsInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1098,6 +1136,7 @@ export type PostUncheckedUpdateWithoutViewsInput = {
   media?: Prisma.PostUpdatemediaInput | string[]
   parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1114,6 +1153,7 @@ export type PostCreateManyParentInput = {
   content: string
   media?: Prisma.PostCreatemediaInput | string[]
   deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: string | null
   removalReason?: string | null
   createdAt?: Date | string
@@ -1126,6 +1166,7 @@ export type PostUpdateWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1143,6 +1184,7 @@ export type PostUncheckedUpdateWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1160,6 +1202,7 @@ export type PostUncheckedUpdateManyWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   media?: Prisma.PostUpdatemediaInput | string[]
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1240,6 +1283,7 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   media?: boolean
   parentPostID?: boolean
   deletedAt?: boolean
+  topics?: boolean
   removedByID?: boolean
   removalReason?: boolean
   createdAt?: boolean
@@ -1260,6 +1304,7 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   media?: boolean
   parentPostID?: boolean
   deletedAt?: boolean
+  topics?: boolean
   removedByID?: boolean
   removalReason?: boolean
   createdAt?: boolean
@@ -1274,6 +1319,7 @@ export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   media?: boolean
   parentPostID?: boolean
   deletedAt?: boolean
+  topics?: boolean
   removedByID?: boolean
   removalReason?: boolean
   createdAt?: boolean
@@ -1288,13 +1334,14 @@ export type PostSelectScalar = {
   media?: boolean
   parentPostID?: boolean
   deletedAt?: boolean
+  topics?: boolean
   removedByID?: boolean
   removalReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"postID" | "authorID" | "content" | "media" | "parentPostID" | "deletedAt" | "removedByID" | "removalReason" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"postID" | "authorID" | "content" | "media" | "parentPostID" | "deletedAt" | "topics" | "removedByID" | "removalReason" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   parent?: boolean | Prisma.Post$parentArgs<ExtArgs>
   replies?: boolean | Prisma.Post$repliesArgs<ExtArgs>
@@ -1328,6 +1375,7 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     media: string[]
     parentPostID: string | null
     deletedAt: Date | null
+    topics: runtime.JsonValue | null
     removedByID: string | null
     removalReason: string | null
     createdAt: Date
@@ -1767,6 +1815,7 @@ export interface PostFieldRefs {
   readonly media: Prisma.FieldRef<"Post", 'String[]'>
   readonly parentPostID: Prisma.FieldRef<"Post", 'String'>
   readonly deletedAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly topics: Prisma.FieldRef<"Post", 'Json'>
   readonly removedByID: Prisma.FieldRef<"Post", 'String'>
   readonly removalReason: Prisma.FieldRef<"Post", 'String'>
   readonly createdAt: Prisma.FieldRef<"Post", 'DateTime'>

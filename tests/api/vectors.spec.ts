@@ -2,18 +2,7 @@ import crypto from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { internalHeaders, vectorInternalUrl } from '../support/internal';
-
-const MODEL = 'e5-small-q8-v1';
-const SIZE = 384;
-
-/** A unit-length vector pointing mostly along `axis`, a little along `side`. */
-function unit(axis: number, side = axis, tilt = 0): number[] {
-	const vector = Array<number>(SIZE).fill(0);
-	vector[axis] = 1;
-	vector[side] += tilt;
-	const norm = Math.hypot(...vector);
-	return vector.map((x) => x / norm);
-}
+import { MODEL, SIZE, unit } from '../support/vectors';
 
 const search = (vector: number[], limit = 3) => ({
 	data: { modelID: MODEL, vector, limit },
@@ -54,7 +43,7 @@ test.describe('vector search', () => {
 		const stored = [
 			[near, unit(380)],
 			[mid, unit(380, 381, 1)],
-			[far, unit(382)],
+			[far, unit(382, 380, 0.3)],
 		] as const;
 
 		try {

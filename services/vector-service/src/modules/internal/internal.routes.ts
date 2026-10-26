@@ -11,6 +11,14 @@ const postIDSchema = z.uuid();
 export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 	fastify.addHook('preHandler', requireInternalToken(config.internalToken));
 
+	fastify.post('/vectors/check', async (request, reply) => {
+		const embedding = embeddingSchema.safeParse(request.body);
+
+		return embedding.success
+			? reply.code(200).send(okResponse())
+			: reply.code(400).send(failResponse('invalidVector', 'Vector is invalid.'));
+	});
+
 	fastify.put('/vectors/:postID', async (request, reply) => {
 		const postID = postIDSchema.safeParse((request.params as { postID: string }).postID);
 		const embedding = embeddingSchema.safeParse(request.body);

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import process from 'node:process';
 import { createMediaUsageClient, createMicroservice } from '@the-scroll/backend-core';
 import { createNotifier } from './lib/notifier';
+import { createVectorClient } from './lib/vectors';
 import { validateUserSessionViaService } from './lib/authValidator';
 import { postsRoutes } from './modules/posts/posts.routes';
 
@@ -18,6 +19,11 @@ const media = createMediaUsageClient({
 
 const notifier = createNotifier({ url: userServiceUrl, token: process.env.INTERNAL_API_TOKEN });
 
+const vectors = createVectorClient({
+	url: process.env.INTERNAL_VECTOR_SERVICE_URL,
+	token: process.env.INTERNAL_API_TOKEN,
+});
+
 if (!cookieSecret) {
 	throw new Error('USER_SERVICE_COOKIE_SECRET is undefined');
 }
@@ -33,7 +39,7 @@ const service = await createMicroservice({
 		{
 			prefix: '/posts',
 			plugin: async (instance) => {
-				await instance.register(postsRoutes, { userServiceUrl, media, notifier });
+				await instance.register(postsRoutes, { userServiceUrl, media, notifier, vectors });
 			},
 		},
 	],

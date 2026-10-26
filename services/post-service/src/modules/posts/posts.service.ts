@@ -4,10 +4,12 @@ import {
 	extractMentions,
 	type AuthorProfile,
 	type FeedPost,
+	type PostTopic,
 	type SearchTag,
 } from '@the-scroll/types';
 import type { Notifier, PostNotification } from '../../lib/notifier';
 import { prisma } from '../../lib/prisma';
+import { Prisma } from '../../../prisma/generated/prisma/client';
 import type { ParsedSearch } from './search';
 
 export class ParentNotFoundError extends Error {}
@@ -94,6 +96,7 @@ export async function createPost(
 	parentPostID?: string,
 	userServiceUrl?: string,
 	notifier?: Notifier,
+	topics?: PostTopic[],
 ) {
 	const mentions = await resolveMentions(content, userServiceUrl);
 	let parentAuthorID: string | null = null;
@@ -122,6 +125,7 @@ export async function createPost(
 				content,
 				media: mediaUrls,
 				parentPostID: parentPostID ?? null,
+				...(topics ? { topics: topicJson(topics) } : {}),
 			},
 		});
 
@@ -201,6 +205,9 @@ async function resolveAuthors(
 	return new Map();
 }
 
+// Plain objects, so Prisma accepts them as JSON.
+const topicJson = (topics: PostTopic[]) => topics.map((topic) => ({ ...topic }));
+
 interface PostRow {
 	postID: string;
 	authorID: string;
@@ -210,6 +217,7 @@ interface PostRow {
 	deletedAt: Date | null;
 	removedByID: string | null;
 	removalReason?: string | null;
+	topics?: unknown;
 	createdAt: Date;
 }
 
@@ -315,6 +323,7 @@ async function decoratePosts(
 			author: options.withAuthors && !isDeleted ? authors.get(post.authorID) || null : null,
 			replyCount: replyCounts.get(post.postID) ?? 0,
 			mentions: mentionsByPost.get(post.postID) ?? [],
+			topics: isDeleted ? [] : ((post.topics as PostTopic[] | null) ?? []),
 			likeCount: isDeleted ? 0 : (likeCounts.get(post.postID) ?? 0),
 			likedByMe: !isDeleted && likedByViewer.has(post.postID),
 			viewCount: isDeleted ? 0 : (viewCounts.get(post.postID) ?? 0),
@@ -477,13 +486,14 @@ export async function updatePost(
 	mediaUrls: string[],
 	media: MediaUsageClient,
 	userServiceUrl?: string,
+	topics?: PostTopic[],
 ) {
 	const mentions = await resolveMentions(content, userServiceUrl);
 
 	const isUpdated = await prisma.$transaction(async (tx) => {
 		const result = await tx.post.updateMany({
 			where: { postID, authorID, deletedAt: null },
-			data: { content, media: mediaUrls },
+			data: { content, media: mediaUrls, ...(topics ? { topics: topicJson(topics) } : {}) },
 		});
 
 		if (result.count === 0) {
@@ -518,7 +528,7 @@ export async function deletePost(postID: string, authorID: string, media: MediaU
 	return prisma.$transaction(async (tx) => {
 		const result = await tx.post.updateMany({
 			where: { postID, authorID, deletedAt: null },
-			data: { content: '', media: [], deletedAt: new Date() },
+			data: { content: '', media: [], topics: Prisma.DbNull, deletedAt: new Date() },
 		});
 
 		if (result.count === 0) {
@@ -563,6 +573,7 @@ export async function removePostAsModerator(
 			data: {
 				content: '',
 				media: [],
+				topics: Prisma.DbNull,
 				deletedAt: new Date(),
 				removedByID: moderatorID,
 				removalReason: reason || null,

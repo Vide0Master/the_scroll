@@ -12,6 +12,7 @@
 	},
 	"dependencies": {
 		"@prisma/client": "^7.10.0",
+		"zod": "^4.4.3",
 		"@the-scroll/backend-core": "*",
 		"@the-scroll/types": "*",
 		"dotenv": "^17.4.2"
