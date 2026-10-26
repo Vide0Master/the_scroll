@@ -11,6 +11,9 @@ const vectorPort = process.env.PORT_VECTOR_SERVICE || 3004;
 
 export default defineConfig({
 	plugins: [react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] })],
+	// The worker is an ES module and imports transformers.js, which loads its own wasm.
+	worker: { format: 'es' },
+	optimizeDeps: { exclude: ['@huggingface/transformers'] },
 	server: {
 		port: Number(process.env.PORT_FRONTEND) || 3000,
 		strictPort: true,

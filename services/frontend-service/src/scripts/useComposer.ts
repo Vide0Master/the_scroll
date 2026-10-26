@@ -10,6 +10,7 @@ import type { PendingUpload } from '../components/MediaAttachments';
 import { useCurrentUser } from '../providers/AuthContext';
 import { useToast } from '../providers/ToastContext';
 import { api } from './api';
+import { embedPost, warmUpEmbedder } from './embedding/client';
 import { selectFilesWithinLimit } from './media';
 import { postPath } from './routes';
 import { readJSON, removeItem, writeJSON } from './storage';
@@ -52,6 +53,14 @@ export function useComposer({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const nextUploadID = useRef(1);
+
+	// Typing is the sign that a post is coming: start fetching the model now.
+	const hasText = content.trim().length > 0;
+	useEffect(() => {
+		if (hasText) {
+			warmUpEmbedder();
+		}
+	}, [hasText]);
 
 	// The text is remembered as it is typed, so closing the tab or leaving the page loses nothing.
 	useEffect(() => {
@@ -177,10 +186,14 @@ export function useComposer({
 		};
 
 		try {
+			// Computed here, on the device; the server only stores and checks it.
+			const embedding = (await embedPost(content)) ?? undefined;
+
 			if (editingPost) {
 				const response = await api.posts.update(editingPost.postID, {
 					content: content.trim(),
 					mediaUrls,
+					embedding,
 				});
 
 				if (response.success && response.post) {
@@ -194,6 +207,7 @@ export function useComposer({
 					content: content.trim(),
 					mediaUrls,
 					parentPostID,
+					embedding,
 				});
 
 				if (response.success) {
