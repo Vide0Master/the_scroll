@@ -35,6 +35,7 @@ test('database, Redis and services are reachable', async () => {
 	const containers: [string, number][] = [
 		['Postgres', Number(process.env.POSTGRES_PORT)],
 		['Redis', Number(process.env.REDIS_PORT)],
+		['Qdrant', Number(process.env.QDRANT_PORT)],
 	];
 
 	for (const [name, port] of containers) {

@@ -7,4 +7,5 @@ export const SERVICE_PORTS = {
 	users: Number(process.env.PORT_USERS_SERVICE ?? 3021),
 	posts: Number(process.env.PORT_POSTS_SERVICE ?? 3022),
 	media: Number(process.env.PORT_MEDIA_SERVICE ?? 3023),
+	vector: Number(process.env.PORT_VECTOR_SERVICE ?? 3024),
 };

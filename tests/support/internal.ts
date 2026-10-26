@@ -29,3 +29,6 @@ export async function sweep(
 }
 
 export const mediaInternalUrl = (route: string) => `${MEDIA}/internal/media/${route}`;
+
+const VECTOR = `http://localhost:${SERVICE_PORTS.vector}`;
+export const vectorInternalUrl = (postID: string) => `${VECTOR}/internal/vectors/${postID}`;

@@ -7,6 +7,7 @@ import process from 'node:process';
 const usersPort = process.env.PORT_USERS_SERVICE || process.env.PORT_USER_SERVICE || 3001;
 const postsPort = process.env.PORT_POSTS_SERVICE || 3002;
 const mediaPort = process.env.PORT_MEDIA_SERVICE || 3003;
+const vectorPort = process.env.PORT_VECTOR_SERVICE || 3004;
 
 export default defineConfig({
 	plugins: [react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] })],
@@ -31,6 +32,11 @@ export default defineConfig({
 			},
 			'/api/posts': {
 				target: `http://localhost:${postsPort}`,
+				changeOrigin: true,
+				rewrite: (path) => path.replace(/^\/api/, ''),
+			},
+			'/api/vectors': {
+				target: `http://localhost:${vectorPort}`,
 				changeOrigin: true,
 				rewrite: (path) => path.replace(/^\/api/, ''),
 			},

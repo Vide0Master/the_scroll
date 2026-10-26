@@ -31,6 +31,7 @@
 		"test:posts": "dotenv -e .env -- playwright test -c tests --project=posts",
 		"test:replies": "dotenv -e .env -- playwright test -c tests --project=replies",
 		"test:entities": "dotenv -e .env -- playwright test -c tests --project=entities",
+		"test:vectors": "dotenv -e .env -- playwright test -c tests --project=vectors",
 		"test:media": "dotenv -e .env -- playwright test -c tests --project=media",
 		"test:cache": "dotenv -e .env -- playwright test -c tests --project=cache",
 		"test:media-lifecycle": "dotenv -e .env -- playwright test -c tests --project=media-lifecycle",
