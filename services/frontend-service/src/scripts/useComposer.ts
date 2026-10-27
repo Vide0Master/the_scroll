@@ -11,6 +11,7 @@ import { useCurrentUser } from '../providers/AuthContext';
 import { useToast } from '../providers/ToastContext';
 import { api } from './api';
 import { embedPost, warmUpEmbedder } from './embedding/client';
+import { trackInteraction } from './interest/track';
 import { selectFilesWithinLimit } from './media';
 import { postPath } from './routes';
 import { readJSON, removeItem, writeJSON } from './storage';
@@ -211,6 +212,15 @@ export function useComposer({
 				});
 
 				if (response.success) {
+					// What someone writes says most about their taste, and its vector is already known.
+					if (embedding && user) {
+						void trackInteraction(
+							user.userID,
+							parentPostID ? 'reply' : 'post',
+							embedding,
+						);
+					}
+
 					setContent('');
 					setMediaUrls([]);
 					// The server leaves the author out of its answer; a list needs it to show the card.

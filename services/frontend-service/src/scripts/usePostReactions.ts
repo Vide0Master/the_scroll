@@ -4,6 +4,7 @@ import type { CurrentUser } from '../providers/AuthContext';
 import { useToast } from '../providers/ToastContext';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
+import { trackInteraction } from './interest/track';
 
 /**
  * Likes (optimistic: the count flips at once and is settled by the server's answer, or rolled
@@ -22,6 +23,8 @@ export function usePostReactions(
 
 	const shouldCountView = !!user && !post.isDeleted && user.userID !== post.authorID;
 	const viewedPostID = post.postID;
+	const viewedText = post.content;
+	const viewerID = user?.userID ?? '';
 
 	useEffect(() => {
 		const node = articleRef.current;
@@ -35,6 +38,7 @@ export function usePostReactions(
 				if (entries.some((entry) => entry.isIntersecting)) {
 					observer.disconnect();
 					api.posts.view(viewedPostID).catch(() => undefined);
+					void trackInteraction(viewerID, 'view', { text: viewedText });
 				}
 			},
 			{ threshold: 0.6 },
@@ -42,7 +46,7 @@ export function usePostReactions(
 		observer.observe(node);
 
 		return () => observer.disconnect();
-	}, [shouldCountView, viewedPostID]);
+	}, [shouldCountView, viewedPostID, viewedText, viewerID]);
 
 	const toggleLike = async () => {
 		if (!user || isLiking) {
@@ -62,6 +66,10 @@ export function usePostReactions(
 			const response = await (wasLiked
 				? api.posts.unlike(post.postID)
 				: api.posts.like(post.postID));
+
+			void trackInteraction(user.userID, wasLiked ? 'unlike' : 'like', {
+				text: post.content,
+			});
 
 			if (typeof response.likeCount === 'number') {
 				const likeCount = response.likeCount;

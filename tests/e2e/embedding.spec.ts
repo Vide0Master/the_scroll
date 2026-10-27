@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
+import { signIn } from '../support/session';
 import { MODEL, unit } from '../support/vectors';
 
 const REAL_MODEL = process.env.PW_REAL_MODEL === '1';
@@ -41,6 +42,61 @@ test.describe('embedding a post on the device', () => {
 
 		const [{ postID }] = candidates;
 		expect((await userApi.delete(`${API_URL}/posts/${postID}`)).status()).toBe(200);
+	});
+
+	test('liking a post teaches the profile kept on the device', async ({
+		userPage,
+		otherAccount,
+		playwright,
+		account,
+	}) => {
+		const text = `e2e liked ${randomUUID().slice(0, 8)}`;
+		const other = await signIn(playwright, otherAccount);
+		const { post } = await (
+			await other.post(`${API_URL}/posts`, { data: { content: text } })
+		).json();
+
+		try {
+			await userPage.goto('/');
+			await userPage.evaluate(
+				(fake) =>
+					(
+						globalThis as unknown as {
+							__scrollSetEmbedder: (e: () => Promise<number[]>) => void;
+						}
+					).__scrollSetEmbedder(async () => fake),
+				unit(330),
+			);
+
+			await userPage
+				.locator('article', { hasText: text })
+				.locator('[data-action=like]')
+				.click();
+
+			await expect
+				.poll(() =>
+					userPage.evaluate(
+						(userID) =>
+							new Promise<number | null>((resolve) => {
+								const open = indexedDB.open('scroll-interest', 1);
+								open.onerror = () => resolve(null);
+								open.onsuccess = () => {
+									const get = open.result
+										.transaction('profiles')
+										.objectStore('profiles')
+										.get(userID);
+									get.onsuccess = () =>
+										resolve(get.result?.vector?.[330] ?? null);
+								};
+							}),
+						account.userID,
+					),
+				)
+				.toBeGreaterThanOrEqual(1);
+		} finally {
+			await other.delete(`${API_URL}/posts/${post.postID}`);
+			await other.dispose();
+		}
 	});
 
 	test('a post without text is sent without an embedding', async ({ userPage }) => {
