@@ -104,6 +104,7 @@ export const ua: TranslationKeys = {
 	},
 	feed: {
 		forYou: 'Для вас',
+		latest: 'Останні',
 		following: 'Підписки',
 		loginToPost: 'Увійдіть, щоб публікувати й долучатися до розмови.',
 		empty: 'У стрічці ще немає постів. Почніть розмову!',

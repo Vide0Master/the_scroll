@@ -289,6 +289,17 @@ export interface Types {
 				};
 			};
 		};
+		vectors: {
+			/** Posts nearest to a vector, as pointers; what they mean is up to the client. */
+			search: {
+				req: { modelID: string; vector: number[]; limit?: number };
+				res: {
+					success: boolean;
+					candidates?: { postID: string; score: number }[];
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+		};
 		posts: {
 			create: {
 				/** With `parentPostID` the new post is a reply to that post. */

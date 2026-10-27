@@ -94,6 +94,15 @@ export const api = {
 		},
 	},
 
+	vectors: {
+		search: async (data: Types['api']['vectors']['search']['req']) => {
+			const response = await apiClient.post<Types['api']['vectors']['search']['res']>(
+				'/vectors/search',
+				data,
+			);
+			return response.data;
+		},
+	},
 	follows: {
 		follow: async (userName: string) => {
 			const response = await apiClient.put<Types['api']['follows']['follow']['res']>(
@@ -223,6 +232,13 @@ export const api = {
 			const response = await apiClient.post<Types['api']['posts']['create']['res']>(
 				'/posts',
 				data,
+			);
+			return response.data;
+		},
+		batch: async (ids: string[]) => {
+			const response = await apiClient.post<Types['api']['posts']['batch']['res']>(
+				'/posts/batch',
+				{ ids },
 			);
 			return response.data;
 		},

@@ -102,6 +102,7 @@ export const en = {
 	},
 	feed: {
 		forYou: 'For you',
+		latest: 'Latest',
 		following: 'Following',
 		loginToPost: 'Log in to post and join the conversation.',
 		empty: 'No posts in the feed yet. Start the conversation!',

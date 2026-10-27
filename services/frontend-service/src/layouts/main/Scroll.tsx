@@ -7,18 +7,24 @@ import { Tabs } from '../../elements/Tabs';
 import { useCurrentUser } from '../../providers/AuthContext';
 import { postCreated } from '../../scripts/events';
 import { api } from '../../scripts/api';
+import { loadForYouFirstPage } from '../../scripts/interest/forYou';
 import { usePostList } from '../../scripts/useInfiniteList';
 import { useNewPosts } from '../../scripts/useNewPosts';
 
 const FEED_PAGE = 30;
 
+type FeedTab = 'forYou' | 'latest' | 'following';
+
 export default function Scroll() {
 	const { t } = useTranslation();
 	const { user } = useCurrentUser();
-	const [feedTab, setFeedTab] = useState<'forYou' | 'following'>('forYou');
+	const [feedTab, setFeedTab] = useState<FeedTab>('forYou');
 	const scope = feedTab === 'following' ? 'following' : 'all';
-	const list = usePostList(`feed:${feedTab}`, (cursor) =>
-		api.posts.getFeed(FEED_PAGE, cursor, scope),
+	// The account is part of the name: the personalised page depends on whose profile it reads.
+	const list = usePostList(`feed:${feedTab}:${user?.userID ?? ''}`, (cursor) =>
+		feedTab === 'forYou' && !cursor
+			? loadForYouFirstPage(user?.userID)
+			: api.posts.getFeed(FEED_PAGE, cursor, scope),
 	);
 	const fresh = useNewPosts(
 		list.items,
@@ -35,9 +41,10 @@ export default function Scroll() {
 			<PageHeader>
 				<Tabs
 					activeId={feedTab}
-					onChange={(id) => setFeedTab(id as 'forYou' | 'following')}
+					onChange={(id) => setFeedTab(id as FeedTab)}
 					tabs={[
 						{ id: 'forYou', label: t('feed.forYou') },
+						{ id: 'latest', label: t('feed.latest') },
 						// Needs an account: there is nobody to follow for anyone else.
 						{ id: 'following', label: t('feed.following'), disabled: !user },
 					]}
