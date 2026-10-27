@@ -2,11 +2,12 @@ import type { FeedPost } from '@the-scroll/types';
 import { api } from '../api';
 import { MODEL_ID } from '../embedding/protocol';
 import { queryVector } from './profile';
-import { rankPosts } from './rank';
+import { limitPerAuthor, rankPosts } from './rank';
 import { loadProfile } from './store';
 
 const FEED_PAGE = 30;
 const SEARCH_LIMIT = 30;
+const MAX_PER_AUTHOR = 3;
 
 /**
  * The first page of the personalised feed. The newest posts always take part, so fresh ones are
@@ -46,7 +47,11 @@ export async function loadForYouFirstPage(userID: string | undefined) {
 
 		const similarity = new Map(candidates.map((c) => [c.postID, c.score]));
 		return {
-			posts: rankPosts([...pool.values()], similarity, Date.now()),
+			posts: limitPerAuthor(
+				rankPosts([...pool.values()], similarity, Date.now()),
+				MAX_PER_AUTHOR,
+				userID,
+			),
 			nextCursor: recent.nextCursor,
 		};
 	} catch {

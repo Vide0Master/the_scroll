@@ -13,6 +13,8 @@ if (!cookieSecret) {
 }
 
 export const config = {
+	// Posts a person may attach a vector to per hour; past it the post is kept without one.
+	embeddedPostsPerHour: Number(process.env.EMBEDDED_POSTS_PER_HOUR ?? 30),
 	port,
 	cookieSecret,
 	userServiceUrl: process.env.USER_SERVICE_URL || 'http://127.0.0.1:3001',

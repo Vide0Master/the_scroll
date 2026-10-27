@@ -214,11 +214,14 @@ export function useComposer({
 				if (response.success) {
 					// What someone writes says most about their taste, and its vector is already known.
 					if (embedding && user) {
-						void trackInteraction(
-							user.userID,
-							parentPostID ? 'reply' : 'post',
-							embedding,
-						);
+						void trackInteraction(user.userID, parentPostID ? 'reply' : 'post', {
+							...embedding,
+							source: response.post && {
+								postID: response.post.postID,
+								authorID: user.userID,
+								isOwn: true,
+							},
+						});
 					}
 
 					setContent('');

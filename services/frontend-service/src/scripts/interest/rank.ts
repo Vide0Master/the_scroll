@@ -38,3 +38,27 @@ export function rankPosts(
 		.sort((a, b) => b.value - a.value)
 		.map(({ post }) => post);
 }
+
+/**
+ * Keeps at most `max` posts of one author in front, in ranked order; the rest follow after the
+ * others, not dropped. Your own posts are not counted. One account that floods the candidates
+ * therefore cannot fill a page.
+ */
+export function limitPerAuthor(posts: FeedPost[], max: number, viewerID?: string): FeedPost[] {
+	const taken = new Map<string, number>();
+	const front: FeedPost[] = [];
+	const rest: FeedPost[] = [];
+
+	for (const post of posts) {
+		const count = taken.get(post.authorID) ?? 0;
+
+		if (post.authorID === viewerID || count < max) {
+			front.push(post);
+			taken.set(post.authorID, count + 1);
+		} else {
+			rest.push(post);
+		}
+	}
+
+	return [...front, ...rest];
+}

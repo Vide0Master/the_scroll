@@ -24,6 +24,7 @@ export function usePostReactions(
 	const shouldCountView = !!user && !post.isDeleted && user.userID !== post.authorID;
 	const viewedPostID = post.postID;
 	const viewedText = post.content;
+	const viewedAuthorID = post.authorID;
 	const viewerID = user?.userID ?? '';
 
 	useEffect(() => {
@@ -38,7 +39,10 @@ export function usePostReactions(
 				if (entries.some((entry) => entry.isIntersecting)) {
 					observer.disconnect();
 					api.posts.view(viewedPostID).catch(() => undefined);
-					void trackInteraction(viewerID, 'view', { text: viewedText });
+					void trackInteraction(viewerID, 'view', {
+						text: viewedText,
+						source: { postID: viewedPostID, authorID: viewedAuthorID, isOwn: false },
+					});
 				}
 			},
 			{ threshold: 0.6 },
@@ -46,7 +50,7 @@ export function usePostReactions(
 		observer.observe(node);
 
 		return () => observer.disconnect();
-	}, [shouldCountView, viewedPostID, viewedText, viewerID]);
+	}, [shouldCountView, viewedPostID, viewedText, viewedAuthorID, viewerID]);
 
 	const toggleLike = async () => {
 		if (!user || isLiking) {
@@ -69,6 +73,11 @@ export function usePostReactions(
 
 			void trackInteraction(user.userID, wasLiked ? 'unlike' : 'like', {
 				text: post.content,
+				source: {
+					postID: post.postID,
+					authorID: post.authorID,
+					isOwn: post.authorID === user.userID,
+				},
 			});
 
 			if (typeof response.likeCount === 'number') {

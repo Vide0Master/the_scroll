@@ -1,13 +1,17 @@
 import { expect, test } from '@playwright/test';
 import type { FeedPost } from '@the-scroll/types';
-import { rankPosts } from '../../../services/frontend-service/src/scripts/interest/rank';
+import {
+	limitPerAuthor,
+	rankPosts,
+} from '../../../services/frontend-service/src/scripts/interest/rank';
 
 const NOW = Date.UTC(2026, 9, 28, 12);
 const HOUR = 60 * 60 * 1000;
 
-const post = (postID: string, hoursOld: number, likes = 0): FeedPost =>
+const post = (postID: string, hoursOld: number, likes = 0, authorID = postID): FeedPost =>
 	({
 		postID,
+		authorID,
 		createdAt: new Date(NOW - hoursOld * HOUR).toISOString(),
 		likeCount: likes,
 		replyCount: 0,
@@ -62,5 +66,23 @@ test.describe('rankPosts', () => {
 		const posts = [post('a', 1), post('b', 2), post('c', 3)];
 
 		expect(ids(rankPosts(posts, new Map([['b', 0.5]]), NOW)).sort()).toEqual(['a', 'b', 'c']);
+	});
+});
+
+test.describe('limitPerAuthor', () => {
+	const flood = [
+		post('a1', 1, 0, 'a'),
+		post('a2', 1, 0, 'a'),
+		post('a3', 1, 0, 'a'),
+		post('b1', 1, 0, 'b'),
+		post('a4', 1, 0, 'a'),
+	];
+
+	test('moves posts past the limit behind everyone else, losing none', () => {
+		expect(ids(limitPerAuthor(flood, 2))).toEqual(['a1', 'a2', 'b1', 'a3', 'a4']);
+	});
+
+	test('does not count the viewer’s own posts', () => {
+		expect(ids(limitPerAuthor(flood, 1, 'a'))).toEqual(ids(flood));
 	});
 });

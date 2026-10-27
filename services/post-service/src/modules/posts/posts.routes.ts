@@ -1,5 +1,6 @@
 import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
+	createRateLimiter,
 	failResponse,
 	okResponse,
 	requireRole,
@@ -11,6 +12,7 @@ import { fetchFollowingIDs } from '../../lib/following';
 import type { Notifier } from '../../lib/notifier';
 import type { VectorClient } from '../../lib/vectors';
 import { batchSchema, semanticsSchema } from './semantics';
+import { config } from '../../config/env';
 import {
 	BAN_REASON_MAX_LENGTH,
 	POST_CONTENT_MAX_LENGTH,
@@ -47,6 +49,11 @@ import {
 	unlikePost,
 } from './popularity';
 import { parseSearchQuery } from './search';
+
+const embeddedPostLimiter = createRateLimiter({
+	max: config.embeddedPostsPerHour,
+	windowMs: 60 * 60 * 1000,
+});
 
 export interface PostsRoutesOptions {
 	userServiceUrl: string;
@@ -126,14 +133,17 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 	// The optional embedding and topics a client computed. Null means the reply was already sent.
 	const readSemantics = async (
 		reply: FastifyReply,
-		body: { embedding?: unknown; topics?: unknown },
+		body: { content?: unknown; embedding?: unknown; topics?: unknown },
 	) => {
 		const parsed = semanticsSchema.safeParse({
 			embedding: body.embedding,
 			topics: body.topics,
 		});
 
-		if (!parsed.success) {
+		// A vector of no text at all is not a description of anything.
+		const hasText = typeof body.content === 'string' && body.content.trim().length > 0;
+
+		if (!parsed.success || (parsed.data.embedding && !hasText)) {
 			void reply
 				.code(400)
 				.send(failResponse('invalidSemantics', 'Embedding or topics are invalid.'));
@@ -206,7 +216,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				semantics.topics,
 			);
 
-			if (semantics.embedding) {
+			if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
 				await options.vectors.put(post.postID, semantics.embedding);
 			}
 
@@ -283,7 +293,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		}
 
 		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
-		if (semantics.embedding) {
+		if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
 			await options.vectors.put(postID, semantics.embedding);
 		}
 

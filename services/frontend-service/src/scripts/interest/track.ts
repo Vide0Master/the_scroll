@@ -1,5 +1,5 @@
 import { embedPost } from '../embedding/client';
-import { applySignal, type Signal } from './profile';
+import { applySignal, type PostSource, type Signal } from './profile';
 import { loadProfile, saveProfile } from './store';
 
 // Read-modify-write on one stored profile: signals are applied one after another, never in parallel.
@@ -13,7 +13,7 @@ let queue: Promise<void> = Promise.resolve();
 export function trackInteraction(
 	userID: string,
 	signal: Signal,
-	post: { vector: number[]; modelID: string } | { text: string },
+	post: ({ vector: number[]; modelID: string } | { text: string }) & { source?: PostSource },
 	now: number = Date.now(),
 ): Promise<void> {
 	queue = queue.then(async () => {
@@ -27,7 +27,7 @@ export function trackInteraction(
 			const profile = await loadProfile(userID);
 			await saveProfile(
 				userID,
-				applySignal(profile, signal, embedding.vector, embedding.modelID, now),
+				applySignal(profile, signal, embedding.vector, embedding.modelID, now, post.source),
 			);
 		} catch {
 			/* see above */

@@ -28,6 +28,9 @@ function parseModels(raw: string | undefined): Map<string, number> {
 export const config = {
 	qdrantUrl: process.env.QDRANT_URL ?? 'http://localhost:6333',
 	models: parseModels(process.env.VECTOR_MODELS),
+	// A search carries a vector derived from someone's profile; capping them limits how fast
+	// anyone can probe the index (or leak their own interests by hammering it).
+	searchesPerMinute: Number(process.env.VECTOR_SEARCHES_PER_MINUTE ?? 60),
 	// Shared secret of the service-to-service routes; without it they reject every call.
 	internalToken: process.env.INTERNAL_API_TOKEN,
 };

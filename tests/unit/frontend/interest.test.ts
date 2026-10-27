@@ -5,11 +5,15 @@ import {
 	MODEL_ID,
 } from '../../../services/frontend-service/src/scripts/embedding/protocol';
 import {
+	AUTHOR_DAILY_CAP,
+	AUTHOR_WINDOW_MS,
 	HALF_LIFE_MS,
+	MAX_SEEN,
 	MIN_STRENGTH,
 	applySignal,
 	queryVector,
 	type InterestProfile,
+	type PostSource,
 } from '../../../services/frontend-service/src/scripts/interest/profile';
 import {
 	clearProfile,
@@ -89,6 +93,102 @@ test.describe('interest profile', () => {
 
 		expect(dot(music, music)).toBeCloseTo(1);
 		expect(dot(music, food)).toBeCloseTo(0);
+	});
+});
+
+const from = (postID: string, authorID = 'author', isOwn = false): PostSource => ({
+	postID,
+	authorID,
+	isOwn,
+});
+
+test.describe('limits on what one post or author can add', () => {
+	test('a post counts once per kind of signal', () => {
+		const once = applySignal(null, 'view', axis(5), MODEL_ID, T0, from('p1'));
+		const again = applySignal(once, 'view', axis(5), MODEL_ID, T0 + 1000, from('p1'));
+
+		expect(again).toBe(once);
+
+		const liked = applySignal(once, 'like', axis(5), MODEL_ID, T0, from('p1'));
+		expect(liked.vector[5]).toBeCloseTo(1.1);
+	});
+
+	test('one author adds at most the daily cap, however many posts they have', () => {
+		let profile: InterestProfile | null = null;
+
+		for (const id of ['p1', 'p2', 'p3', 'p4']) {
+			profile = applySignal(profile, 'like', axis(5), MODEL_ID, T0, from(id));
+		}
+
+		expect(profile!.vector[5]).toBeCloseTo(AUTHOR_DAILY_CAP);
+	});
+
+	test('the cap is shared between signal kinds and trims the last signal to fit', () => {
+		const liked = applySignal(null, 'like', axis(5), MODEL_ID, T0, from('p1'));
+		const replied = applySignal(liked, 'reply', axis(5), MODEL_ID, T0, from('p2'));
+
+		expect(replied.vector[5]).toBeCloseTo(AUTHOR_DAILY_CAP);
+	});
+
+	test('the cap is per author and opens again the next day', () => {
+		const first = applySignal(null, 'reply', axis(5), MODEL_ID, T0, from('p1', 'a'));
+		const other = applySignal(first, 'reply', axis(6), MODEL_ID, T0, from('p2', 'b'));
+		expect(other.vector[6]).toBeCloseTo(1.5);
+
+		const capped = applySignal(other, 'like', axis(7), MODEL_ID, T0, from('p3', 'a'));
+		expect(capped.vector[7]).toBeCloseTo(AUTHOR_DAILY_CAP - 1.5);
+
+		const next = applySignal(
+			capped,
+			'like',
+			axis(8),
+			MODEL_ID,
+			T0 + AUTHOR_WINDOW_MS,
+			from('p4', 'a'),
+		);
+		expect(next.vector[8]).toBeCloseTo(1);
+	});
+
+	test('your own posts are not limited by the author cap', () => {
+		let profile: InterestProfile | null = null;
+
+		for (const id of ['p1', 'p2', 'p3']) {
+			profile = applySignal(profile, 'post', axis(5), MODEL_ID, T0, from(id, 'me', true));
+		}
+
+		expect(profile!.vector[5]).toBeCloseTo(4.5);
+	});
+
+	test('no single author can switch the profile on alone', () => {
+		let profile: InterestProfile | null = null;
+
+		for (let i = 0; i < 50; i++) {
+			profile = applySignal(profile, 'like', axis(5), MODEL_ID, T0, from(`p${i}`));
+		}
+
+		expect(queryVector(profile, T0)).toBeNull();
+	});
+
+	test('an unlike only undoes a like that counted', () => {
+		const nothing = applySignal(null, 'unlike', axis(5), MODEL_ID, T0, from('p1'));
+		expect(nothing.vector.every((x) => x === 0)).toBe(true);
+
+		const liked = applySignal(null, 'like', axis(5), MODEL_ID, T0, from('p1'));
+		const undone = applySignal(liked, 'unlike', axis(5), MODEL_ID, T0, from('p1'));
+		expect(undone.vector.every((x) => Math.abs(x) < 1e-12)).toBe(true);
+
+		const relike = applySignal(undone, 'like', axis(5), MODEL_ID, T0, from('p1', 'author'));
+		expect(relike.vector[5]).toBeCloseTo(1);
+	});
+
+	test('the list of what counted stays bounded', () => {
+		let profile: InterestProfile | null = null;
+
+		for (let i = 0; i < MAX_SEEN + 50; i++) {
+			profile = applySignal(profile, 'view', axis(5), MODEL_ID, T0, from(`p${i}`, `a${i}`));
+		}
+
+		expect(profile!.seen).toHaveLength(MAX_SEEN);
 	});
 });
 

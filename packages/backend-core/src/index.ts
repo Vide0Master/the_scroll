@@ -9,3 +9,4 @@ export type * from './types/fastify';
 export * from './internalAuth';
 export * from './mediaUsage';
 export * from './realtime';
+export * from './rateLimit';
