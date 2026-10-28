@@ -34,6 +34,13 @@ parser.add_argument("--max-steps", type=int, default=0)
 parser.add_argument("--resume", action="store_true", help="continue from <out>/ckpt.pt")
 args = parser.parse_args()
 
+if sys.platform == "win32":
+    import ctypes
+
+    # A run takes hours and Windows sleeps an idle session, killing the SSH link (it did once);
+    # ES_CONTINUOUS | ES_SYSTEM_REQUIRED holds only while this process lives.
+    ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+
 data, out = Path(args.data), Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
 
