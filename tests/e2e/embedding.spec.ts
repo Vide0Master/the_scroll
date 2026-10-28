@@ -1,9 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { signIn } from '../support/session';
 import { MODEL, unit } from '../support/vectors';
 
+const reference: { text: string; vector: number[] }[] = JSON.parse(
+	readFileSync(join(process.cwd(), 'tests/support/studentReference.json'), 'utf8'),
+);
 const REAL_MODEL = process.env.PW_REAL_MODEL === '1';
 
 test.describe('embedding a post on the device', () => {
@@ -118,11 +123,15 @@ test.describe('embedding a post on the device', () => {
 	});
 
 	test.describe('with the real model', () => {
-		test.skip(!REAL_MODEL, 'downloads ~130 MB; run with PW_REAL_MODEL=1');
+		test.skip(!REAL_MODEL, 'needs the student under public/models; run with PW_REAL_MODEL=1');
 
 		test('the real model gives a valid unit vector in the browser', async ({ userPage }) => {
 			test.setTimeout(240_000);
 			const text = `e2e real model ${randomUUID().slice(0, 8)}`;
+			let weightsLoaded = false;
+			userPage.on('requestfinished', (request) => {
+				weightsLoaded ||= request.url().includes('.onnx');
+			});
 			await userPage.goto('/');
 
 			const started = Date.now();
@@ -132,11 +141,8 @@ test.describe('embedding a post on the device', () => {
 			);
 			await userPage.getByPlaceholder("What's happening?").fill(text);
 			// The warm-up downloads the weights; let it finish and compile before posting.
-			await userPage.waitForEvent('requestfinished', {
-				predicate: (request) => request.url().includes('.onnx'),
-				timeout: 200_000,
-			});
-			await userPage.waitForTimeout(15_000);
+			await expect.poll(() => weightsLoaded, { timeout: 200_000 }).toBe(true);
+			await userPage.waitForTimeout(5_000);
 			await userPage
 				.locator('form')
 				.getByRole('button', { name: 'Post', exact: true })
@@ -144,7 +150,46 @@ test.describe('embedding a post on the device', () => {
 
 			const body = (await sent).postDataJSON();
 			console.log(`real model: ${Date.now() - started} ms until the post was sent`);
+			expect(body.embedding?.modelID).toBe(MODEL);
 			expect(body.embedding?.vector).toHaveLength(384);
+			expect(Math.hypot(...body.embedding.vector)).toBeCloseTo(1, 2);
+		});
+
+		// The ids come from the JS tokenizer, the reference from SentencePiece in Python: a different
+		// token anywhere would drop the cosine well below 0.99.
+		test('the browser matches the Python reference vectors in several scripts', async ({
+			userPage,
+		}) => {
+			test.setTimeout(240_000);
+			await userPage.goto('/');
+			const vectors = await userPage.evaluate(
+				async (texts) => {
+					const worker = new Worker('/src/scripts/embedding/embedder.worker.ts', {
+						type: 'module',
+					});
+					const embed = (text: string, id: number) =>
+						new Promise<number[]>((resolve, reject) => {
+							worker.onmessage = ({ data }) =>
+								data.id === id
+									? data.vector
+										? resolve(data.vector)
+										: reject(data.error)
+									: undefined;
+							worker.postMessage({ id, text, kind: 'passage' });
+						});
+					const found = [];
+					for (const [i, text] of texts.entries()) {
+						found.push(await embed(text, i + 1));
+					}
+					return found;
+				},
+				reference.map((r) => r.text),
+			);
+
+			vectors.forEach((vector, i) => {
+				const cosine = vector.reduce((sum, x, j) => sum + x * reference[i].vector[j], 0);
+				expect(cosine, reference[i].text).toBeGreaterThan(0.99);
+			});
 		});
 	});
 });

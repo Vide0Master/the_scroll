@@ -1,4 +1,4 @@
-export const MODEL = 'e5-small-q8-v1';
+export const MODEL = 'scroll-student-v3-q8';
 export const SIZE = 384;
 
 /** A unit-length vector pointing mostly along `axis`, a little along `side`. */

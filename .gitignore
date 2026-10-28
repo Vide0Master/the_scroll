@@ -17,3 +17,4 @@ tests/.report
 temp-files
 development-plan.md
 devolpment-ideas.md
+services/frontend-service/public/models/
