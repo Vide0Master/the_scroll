@@ -8,6 +8,7 @@ unlabelled: the student learns to copy the teacher's vector for them, whatever t
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from datasets import load_dataset
@@ -24,7 +25,8 @@ SPLIT = re.compile(r"(?<=[.!?։።።。！？।॥۔؟])\s+|(?<=[。！？])|\
 def sentences(text: str, code: str):
     for part in SPLIT.split(text):
         part = " ".join(part.split())
-        letters = sum(c.isalpha() for c in part)
+        # Vowel signs of Indic, Thai and Khmer scripts are marks (category M), not letters.
+        letters = sum(c.isalpha() or unicodedata.category(c)[0] == "M" for c in part)
 
         if (
             MIN_CHARS <= len(part) <= MAX_CHARS
