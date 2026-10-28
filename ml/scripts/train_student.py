@@ -31,6 +31,7 @@ parser.add_argument("--epochs", type=int, default=5)
 parser.add_argument("--batch", type=int, default=256)
 parser.add_argument("--lr", type=float, default=5e-4)
 parser.add_argument("--max-steps", type=int, default=0)
+parser.add_argument("--init", help="start from these student weights (fresh optimizer), for fine-tuning on changed data")
 parser.add_argument("--resume", action="store_true", help="continue from <out>/ckpt.pt")
 args = parser.parse_args()
 
@@ -114,6 +115,8 @@ def evaluate():
 
 
 start_epoch, step = 0, 0
+if args.init:
+    model.load_state_dict(torch.load(args.init, map_location=device))
 if args.resume and (out / "ckpt.pt").exists():
     state = torch.load(out / "ckpt.pt", map_location=device)
     model.load_state_dict(state["model"])

@@ -13,7 +13,7 @@ from pathlib import Path
 from datasets import load_dataset
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scroll_ml.languages import LANGUAGES  # noqa: E402
+from scroll_ml.languages import LANGUAGES, native_share  # noqa: E402
 
 DUMP = "20231101"
 MIN_CHARS, MAX_CHARS = 25, 300
@@ -21,12 +21,16 @@ MIN_CHARS, MAX_CHARS = 25, 300
 SPLIT = re.compile(r"(?<=[.!?։።።。！？।॥۔؟])\s+|(?<=[。！？])|\n+")
 
 
-def sentences(text: str):
+def sentences(text: str, code: str):
     for part in SPLIT.split(text):
         part = " ".join(part.split())
         letters = sum(c.isalpha() for c in part)
 
-        if MIN_CHARS <= len(part) <= MAX_CHARS and letters >= 0.6 * len(part):
+        if (
+            MIN_CHARS <= len(part) <= MAX_CHARS
+            and letters >= 0.6 * len(part)
+            and native_share(part, code) >= 0.8
+        ):
             yield part
 
 
@@ -35,7 +39,7 @@ def sample(code: str, target: int, max_articles: int = 200_000) -> list[str]:
     seen: set[str] = set()
 
     for number, article in enumerate(articles):
-        for sentence in sentences(article["text"]):
+        for sentence in sentences(article["text"], code):
             seen.add(sentence)
 
         if len(seen) >= target * 2 or number >= max_articles:
