@@ -1,10 +1,11 @@
 """D.4: translation retrieval on the OPUS-100 *test* split, which the student never trained on.
 
-    python ml/scripts/opus_test.py data runs/v3/student.pt ml/results/opus_test.json
+    python ml/scripts/opus_test.py data runs/v3/student.pt ml/results/opus_test.json [runs/v3/onnx/student.int8.onnx]
 
 Tatoeba got inflated after the student trained on OPUS-100 train pairs; this uses the held-out
 split instead, for the student, multilingual-e5-small and the teacher bge-m3. Also counts test
-sentences that appear verbatim in the student's training texts (should be ~0).
+sentences that appear verbatim in the student's training texts (should be ~0). With an ONNX file
+the quantised student is scored too, to see what int8 costs in retrieval, not just in cosine.
 """
 
 import json
@@ -29,6 +30,7 @@ LANGUAGES = {
 }  # fmt: skip
 
 data, weights, out = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+onnx_path = sys.argv[4] if len(sys.argv) > 4 else None
 device = "cuda" if torch.cuda.is_available() else "cpu"
 processor = spm.SentencePieceProcessor(model_file=str(data / "tokenizer" / "scroll.model"))
 dim = np.load(data / "teacher" / "pca.npz")["components"].shape[1]
@@ -39,9 +41,7 @@ with open(data / "teacher" / "index.tsv", encoding="utf-8") as f:
     trained_on = {line.rstrip("\n").partition("\t")[2] for line in f}
 
 
-@torch.no_grad()
-def encode_student(texts):
-    vectors = []
+def batches(texts):
     for start in range(0, len(texts), 256):
         pieces = [p[:MAX_LEN] for p in processor.encode(texts[start : start + 256])]
         longest = max(len(p) for p in pieces)
@@ -50,8 +50,24 @@ def encode_student(texts):
         for i, piece in enumerate(pieces):
             ids[i, : len(piece)] = torch.tensor(piece)
             mask[i, : len(piece)] = True
-        vectors.append(student(ids.to(device), mask.to(device)).float().cpu().numpy())
-    return np.concatenate(vectors)
+        yield ids, mask
+
+
+@torch.no_grad()
+def encode_student(texts):
+    return np.concatenate([student(i.to(device), m.to(device)).float().cpu().numpy() for i, m in batches(texts)])
+
+
+def onnx_encoder(path):
+    import onnxruntime as ort
+
+    session = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+    return lambda texts: np.concatenate(
+        [
+            session.run(["last_hidden_state"], {"input_ids": i.numpy(), "attention_mask": m.long().numpy()})[0]
+            for i, m in batches(texts)
+        ]
+    )
 
 
 def sentence_transformer(name, prefix):
@@ -93,6 +109,7 @@ for lang, code in LANGUAGES.items():
 result = {"pairs": {l: len(p) for l, p in pairs.items()}, "seen_in_training": overlap, "models": {}}
 encoders = {
     "student": encode_student,
+    **({"student-int8": onnx_encoder(onnx_path)} if onnx_path else {}),
     "intfloat/multilingual-e5-small": None,
     "BAAI/bge-m3": None,
 }
@@ -105,6 +122,6 @@ for name in encoders:
     print(f"{name}: mean {sum(scores.values()) / len(scores):.3f}", flush=True)
     del encode
     torch.cuda.empty_cache()
-
-json.dump(result, open(out, "w", encoding="utf-8"), indent=2)
+    # Saved after every model: a later one running out of GPU memory keeps the earlier scores.
+    json.dump(result, open(out, "w", encoding="utf-8"), indent=2)
 print(json.dumps(result, indent=1))
