@@ -155,6 +155,40 @@ test.describe('embedding a post on the device', () => {
 			expect(Math.hypot(...body.embedding.vector)).toBeCloseTo(1, 2);
 		});
 
+		test('the runtime comes from our own origin and an older model is dropped from the cache', async ({
+			userPage,
+		}) => {
+			test.setTimeout(240_000);
+			const hosts = new Set<string>();
+			userPage.on('request', (request) => hosts.add(new URL(request.url()).hostname));
+			await userPage.goto('/');
+
+			const cached = await userPage.evaluate(async () => {
+				const cache = await caches.open('transformers-cache');
+				await cache.put(
+					'/models/scroll-student-v0/onnx/model_quantized.onnx',
+					new Response('old'),
+				);
+				const worker = new Worker('/src/scripts/embedding/embedder.worker.ts', {
+					type: 'module',
+				});
+				await new Promise<void>((resolve, reject) => {
+					worker.onmessage = ({ data }) => (data.vector ? resolve() : reject(data.error));
+					worker.postMessage({ id: 1, text: 'cache check', kind: 'passage' });
+				});
+				// The cleanup runs right after the load; give it a moment.
+				await new Promise((resolve) => setTimeout(resolve, 500));
+				worker.terminate();
+				return (await cache.keys()).map((request) => new URL(request.url).pathname);
+			});
+
+			expect(cached.some((path) => path.startsWith('/models/scroll-student-v0/'))).toBe(
+				false,
+			);
+			expect(cached.some((path) => path.includes('/models/scroll-student-v4/'))).toBe(true);
+			expect([...hosts].filter((host) => host.includes('jsdelivr'))).toEqual([]);
+		});
+
 		// The ids come from the JS tokenizer, the reference from SentencePiece in Python: a different
 		// token anywhere would drop the cosine well below 0.99.
 		test('the browser matches the Python reference vectors in several scripts', async ({

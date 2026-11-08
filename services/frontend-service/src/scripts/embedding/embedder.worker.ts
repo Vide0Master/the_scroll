@@ -13,13 +13,52 @@ env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = '/models/';
 
+// onnxruntime-web would fetch its WASM from cdn.jsdelivr.net by default: a third party on the
+// critical path (outage, tracking, CSP). Serve the files from our own origin. Vite only rewrites
+// `new URL('literal', import.meta.url)`, and the package does not export these files, so the paths
+// go through node_modules (npm hoists it to the workspace root).
+env.backends.onnx.wasm!.wasmPaths = {
+	mjs: new URL(
+		'../../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs',
+		import.meta.url,
+	).href,
+	wasm: new URL(
+		'../../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm',
+		import.meta.url,
+	).href,
+};
+
 // Loaded on first use: the weights are large, and most visits never post.
 let extractor: Promise<Extractor> | undefined;
 
+/**
+ * transformers.js caches model files by URL, so a new MODEL_PATH is a new key and the previous
+ * model would sit in the browser for good (24 MB each). Once the current one has loaded, drop the others.
+ */
+async function dropOldModels() {
+	try {
+		const cache = await caches.open('transformers-cache');
+		for (const request of await cache.keys()) {
+			const { pathname } = new URL(request.url);
+
+			if (pathname.startsWith('/models/') && !pathname.startsWith(`/models/${MODEL_PATH}/`)) {
+				await cache.delete(request);
+			}
+		}
+	} catch {
+		// No Cache API (insecure origin) or storage blocked: nothing was cached, nothing to drop.
+	}
+}
+
 const load = () =>
-	(extractor ??= pipeline('feature-extraction', MODEL_PATH, {
-		dtype: 'q8',
-	}) as unknown as Promise<Extractor>);
+	(extractor ??= (
+		pipeline('feature-extraction', MODEL_PATH, {
+			dtype: 'q8',
+		}) as unknown as Promise<Extractor>
+	).then((loaded) => {
+		void dropOldModels();
+		return loaded;
+	}));
 
 const scope = self as unknown as {
 	onmessage: ((event: MessageEvent<EmbedRequest>) => void) | null;

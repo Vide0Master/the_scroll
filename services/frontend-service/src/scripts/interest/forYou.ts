@@ -1,5 +1,6 @@
 import type { FeedPost } from '@the-scroll/types';
 import { api } from '../api';
+import { isLowEndDevice } from '../device';
 import { MODEL_ID } from '../embedding/protocol';
 import { queryVector } from './profile';
 import { limitPerAuthor, rankPosts } from './rank';
@@ -7,6 +8,7 @@ import { loadProfile } from './store';
 
 const FEED_PAGE = 30;
 const SEARCH_LIMIT = 30;
+const SEARCH_LIMIT_LOW_END = 10;
 const MAX_PER_AUTHOR = 3;
 
 /**
@@ -29,7 +31,7 @@ export async function loadForYouFirstPage(userID: string | undefined) {
 		const found = await api.vectors.search({
 			modelID: MODEL_ID,
 			vector: query,
-			limit: SEARCH_LIMIT,
+			limit: isLowEndDevice() ? SEARCH_LIMIT_LOW_END : SEARCH_LIMIT,
 		});
 		const candidates = found.candidates ?? [];
 		const fetched = candidates.length

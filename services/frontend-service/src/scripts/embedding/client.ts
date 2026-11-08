@@ -1,4 +1,5 @@
 import type { PostEmbedding } from '@the-scroll/types';
+import { isLowEndDevice } from '../device';
 import {
 	MODEL_DIMENSIONS,
 	MODEL_ID,
@@ -65,9 +66,12 @@ if ((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
 
 /* eslint-enable @typescript-eslint/naming-convention */
 
-/** Starts loading the weights ahead of the first post, so posting does not wait for them. */
+/**
+ * Starts loading the weights ahead of the first post, so posting does not wait for them. Skipped
+ * on a weak device or data saver: the first post then times out without a vector and starts the load.
+ */
 export function warmUpEmbedder() {
-	if (embedder === workerEmbedder && typeof Worker !== 'undefined') {
+	if (embedder === workerEmbedder && typeof Worker !== 'undefined' && !isLowEndDevice()) {
 		void workerEmbedder('warm up', 'passage').catch(() => undefined);
 	}
 }
