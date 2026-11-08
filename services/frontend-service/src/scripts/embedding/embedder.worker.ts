@@ -1,11 +1,20 @@
 import { env, pipeline } from '@huggingface/transformers';
 import { MODEL_PATH, type EmbedRequest, type EmbedResponse } from './protocol';
+import { spellUnknownChars } from './tokenize';
 
 interface Extractor {
 	(
 		text: string,
 		options: { pooling: 'none'; normalize: boolean },
 	): Promise<{ data: Float32Array }>;
+	tokenizer: unknown;
+}
+
+// What the tokenizer exposes of its internals; read defensively, as it is not public API.
+interface TokenizerInternals {
+	normalizer?: ((text: string) => string) | null;
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	model?: { tokens_to_ids?: Map<string, number> };
 }
 
 // The student ships with the app; never look for it on the Hugging Face hub.
@@ -30,6 +39,19 @@ env.backends.onnx.wasm!.wasmPaths = {
 
 // Loaded on first use: the weights are large, and most visits never post.
 let extractor: Promise<Extractor> | undefined;
+let prepare = (text: string) => text;
+
+/** Byte fallback for characters the vocabulary lacks; see `spellUnknownChars`. */
+function makePrepare(tokenizer: unknown) {
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	const inner = (tokenizer as { _tokenizer?: TokenizerInternals })._tokenizer;
+	const vocabulary = inner?.model?.tokens_to_ids;
+	const normalize = inner?.normalizer;
+
+	return vocabulary && normalize
+		? (text: string) => spellUnknownChars(text, normalize, (piece) => vocabulary.has(piece))
+		: (text: string) => text;
+}
 
 /**
  * transformers.js caches model files by URL, so a new MODEL_PATH is a new key and the previous
@@ -56,6 +78,7 @@ const load = () =>
 			dtype: 'q8',
 		}) as unknown as Promise<Extractor>
 	).then((loaded) => {
+		prepare = makePrepare(loaded.tokenizer);
 		void dropOldModels();
 		return loaded;
 	}));
@@ -69,7 +92,7 @@ scope.onmessage = async ({ data }) => {
 	try {
 		const run = await load();
 		// The graph already pools and normalises: its `last_hidden_state` is the finished vector.
-		const output = await run(data.text, { pooling: 'none', normalize: false });
+		const output = await run(prepare(data.text), { pooling: 'none', normalize: false });
 		scope.postMessage({ id: data.id, vector: Array.from(output.data) });
 	} catch (error) {
 		extractor = undefined;

@@ -4,6 +4,12 @@ config files transformers.js needs, and a check that both produce the same token
     python ml/scripts/export_tokenizer.py data <out dir>
 
 The student takes raw SentencePiece ids with no start/end tokens, so the tokenizer adds none.
+
+The browser's JS tokenizer ignores the `Precompiled` charsmap and replaces the U+200D joiner with a
+space (it matches `\\u2000-\\u200F`), so Sinhala, Malayalam and the like get other ids than in training.
+The normaliser here is therefore an equivalent chain of steps the JS library implements, which keeps
+the joiner. It still cannot do byte fallback for Unigram: characters missing from the vocabulary
+become <unk> there, so the app spells them out as byte tokens itself (embedding/tokenize.ts).
 """
 
 import json
@@ -27,10 +33,15 @@ tokenizer = Tokenizer(
         byte_fallback=proto.trainer_spec.byte_fallback,
     )
 )
-# Same steps as SentencePiece's default: NFKC-like charsmap, collapse spaces, mark word starts with ▁.
+# Same steps as SentencePiece's default (see the module note on the charsmap), collapse spaces, mark word starts with ▁.
 tokenizer.normalizer = normalizers.Sequence(
     [
-        normalizers.Precompiled(proto.normalizer_spec.precompiled_charsmap),
+        normalizers.Replace(Regex("[\\u0001-\\u0008\\u000B\\u000E-\\u001F\\u007F\\u008F\\u009F]"), ""),
+        normalizers.Replace(
+            Regex("[\\u0009\\u000A\\u000C\\u000D\\u00A0\\u1680\\u2000-\\u200C\\u200E\\u200F\\u2028\\u2029\\u202F\\u205F\\u2581\\u3000\\uFEFF\\uFFFD]"),
+            " ",
+        ),
+        normalizers.NFKC(),
         normalizers.Replace(Regex(" {2,}"), " "),
         normalizers.Strip(),
     ]
