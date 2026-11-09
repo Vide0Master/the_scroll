@@ -1,7 +1,8 @@
 """E.2: measure the in-browser student in a real, visible Chrome.
 
-    python bench_browser.py <app url> <reference.json> <out.json> [chrome|firefox|webkit]
+    python bench_browser.py <app url> <reference.json> <out.json> [chrome|firefox|webkit|android]
 
+"android" attaches to Chrome on a phone through `adb forward tcp:9224 localabstract:chrome_devtools_remote`.
 "chrome" attaches to the visible Chrome on localhost:9222 (the real browser with the user's GPU);
 Firefox and WebKit are Playwright builds launched headless. Runs next to the browser (the PC's sshd forbids port forwarding) and drives it over CDP on
 localhost. Starts the app's own embedder Worker, so it times what a post composer would see:
@@ -20,7 +21,7 @@ from playwright.sync_api import sync_playwright
 
 url, reference_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 engine = sys.argv[4] if len(sys.argv) > 4 else "chrome"
-PROCESS = {"chrome": "chrome", "firefox": "firefox", "webkit": "Playwright"}[engine]
+PROCESS = {"chrome": "chrome", "firefox": "firefox", "webkit": "Playwright", "android": None}[engine]
 reference = json.load(open(reference_path, encoding="utf-8"))
 
 RUN = """
@@ -67,6 +68,8 @@ async () => {
 
 
 def chrome_memory_mb():
+    if PROCESS is None:
+        return 0.0  # a phone: no process list here
     ps = f"(Get-Process {PROCESS} | Measure-Object WorkingSet64 -Sum).Sum / 1MB"
     return round(float(subprocess.check_output(["powershell", "-NoProfile", "-Command", ps]).decode().strip().replace(",", ".")), 1)
 
@@ -79,9 +82,10 @@ def percentile(values, p):
 def visit(browser, label, clear=False):
     # Chrome: the open window's own context; the others: a fresh context per visit (own cache), so
     # the "warm" visit of those engines only reuses what the server's HTTP caching allows.
-    context = browser.contexts[0] if engine == "chrome" else browser.new_context()
-    page = context.new_page()
-    if clear and engine == "chrome":
+    context = browser.contexts[0] if engine in ("chrome", "android") else browser.new_context()
+    # A phone browser cannot open pages over CDP the same way: reuse its open tab.
+    page = context.pages[0] if engine == "android" and context.pages else context.new_page()
+    if clear and engine in ("chrome", "android"):
         # A truly cold start: drop the HTTP cache and the Cache API storage of the app's origin.
         session = context.new_cdp_session(page)
         session.send("Network.clearBrowserCache")
@@ -104,12 +108,17 @@ def visit(browser, label, clear=False):
         "memory_mb": {"before": before, "after": after},
     }
     env = page.evaluate(ENV)
-    page.close()
+    if engine != "android":
+        page.close()
     return summary, env
 
 
 with sync_playwright() as p:
-    browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222") if engine == "chrome" else getattr(p, engine).launch()
+    browser = (
+        p.chromium.connect_over_cdp({"chrome": "http://127.0.0.1:9222", "android": "http://127.0.0.1:9224"}[engine])
+        if engine in ("chrome", "android")
+        else getattr(p, engine).launch()
+    )
     version = browser.version
     first, env = visit(browser, "cold (empty cache)", clear=True)
     second, _ = visit(browser, "warm (second visit)")

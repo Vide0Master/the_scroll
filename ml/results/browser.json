@@ -1,5 +1,5 @@
 {
- "note": "Desktop PC: AMD Ryzen 5 5600X (12 threads), 32 GB, RTX 3060. App served by the vite dev server over LAN http. Chrome is the visible real browser driven over CDP; Firefox and WebKit are Playwright builds, headless. WebKit memory not measured (process name).",
+ "note": "Desktop PC: AMD Ryzen 5 5600X (12 threads), 32 GB, RTX 3060. App served by the vite dev server over LAN http. Chrome is the visible real browser driven over CDP; Firefox and WebKit are Playwright builds, headless. WebKit memory not measured (process name). Android: phone driven by Playwright on the PC through adb forward; memory not measured; the page is an insecure origin (no Cache API).",
  "engines": {
   "chrome": {
    "engine": "chrome",
@@ -142,6 +142,53 @@
    ],
    "app": "http://192.168.88.3:3020/",
    "at": "2026-11-08 23:49"
+  },
+  "android": {
+   "engine": "android",
+   "browser": "156.0.8078.79",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+    "secureContext": false,
+    "crossOriginIsolated": false,
+    "cores": 8,
+    "deviceMemoryGB": null,
+    "webgpu": null
+   },
+   "visits": [
+    {
+     "visit": "cold (empty cache)",
+     "cold_ms": 3501,
+     "latency_ms": {
+      "median": 26.2,
+      "p95": 50.7,
+      "max": 56.3,
+      "n": 64
+     },
+     "parity_cosine_min": 0.998,
+     "memory_mb": {
+      "before": 0.0,
+      "after": 0.0
+     }
+    },
+    {
+     "visit": "warm (second visit)",
+     "cold_ms": 1525,
+     "latency_ms": {
+      "median": 25.1,
+      "p95": 33.7,
+      "max": 61.3,
+      "n": 64
+     },
+     "parity_cosine_min": 0.998,
+     "memory_mb": {
+      "before": 0.0,
+      "after": 0.0
+     }
+    }
+   ],
+   "app": "http://192.168.88.3:3020/",
+   "at": "2026-11-10 01:52",
+   "device": "realme RMX3853, Android 16, Chrome 156 (8 cores), http over LAN Wi-Fi; user agent in env is Playwright's default, not the phone's"
   }
  },
  "chrome_cold_runs_ms": [
