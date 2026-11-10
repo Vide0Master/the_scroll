@@ -31,7 +31,7 @@ const VERIFY_MODES = ['off', 'shadow', 'enforce'] as const;
 export type VerifyMode = (typeof VERIFY_MODES)[number];
 
 function parseVerifyMode(raw: string | undefined): VerifyMode {
-	const mode = (raw ?? 'shadow') as VerifyMode;
+	const mode = (raw ?? 'enforce') as VerifyMode;
 
 	if (!VERIFY_MODES.includes(mode)) {
 		throw new Error(`VECTOR_VERIFY must be one of ${VERIFY_MODES.join(', ')}`);

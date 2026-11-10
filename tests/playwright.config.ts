@@ -78,6 +78,9 @@ export default defineConfig({
 				// Direct binary, no `npx` layer: the shutdown signal must reach turbo itself.
 				command: './node_modules/.bin/turbo run dev',
 				cwd: root,
+				// These specs index hand-made vectors (unit axes), which enforce would reject.
+				// Shadow still reports verdicts, which is what api/vector-integrity.spec.ts reads.
+				env: { VECTOR_VERIFY: 'shadow' },
 				url: baseURL,
 				// Use the stack from `npm run dev` when it is already up.
 				reuseExistingServer: true,
