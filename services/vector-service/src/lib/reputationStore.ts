@@ -1,4 +1,4 @@
-import { getRedisConnection } from '@the-scroll/backend-core';
+import { readyRedis } from './redis';
 import { NEW_ACCOUNT, type ReputationStore } from './reputation';
 
 /**
@@ -15,7 +15,7 @@ export function createRedisReputations(url: string | undefined): ReputationStore
 			}
 
 			try {
-				const fields = await getRedisConnection(url).hgetall(key(authorID));
+				const fields = await (await readyRedis(url)).hgetall(key(authorID));
 				return {
 					passedInARow: Number(fields.passedInARow ?? 0) || 0,
 					failed: Number(fields.failed ?? 0) || 0,
@@ -26,7 +26,7 @@ export function createRedisReputations(url: string | undefined): ReputationStore
 		},
 		async set(authorID, reputation) {
 			if (url) {
-				await getRedisConnection(url).hset(key(authorID), { ...reputation });
+				await (await readyRedis(url)).hset(key(authorID), { ...reputation });
 			}
 		},
 	};

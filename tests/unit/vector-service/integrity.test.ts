@@ -136,3 +136,45 @@ test.describe('integrity decision', () => {
 		expect(calls.embed).toBe(0);
 	});
 });
+
+test.describe('repeats and counting', () => {
+	test("a trusted account's repeated vector is checked even when the draw skips it", async () => {
+		const seen = new Set<string>();
+		const { submit, calls } = setup('enforce', TRUSTED, {
+			isRepeat: async (v) => {
+				const key = v.join();
+				const repeat = seen.has(key);
+				seen.add(key);
+				return repeat;
+			},
+		});
+
+		expect((await submit(axis(1))).verdict).toBe('unaudited');
+		expect(calls.embed).toBe(0);
+
+		const second = await submit(axis(1));
+		expect(second).toEqual({ verdict: 'rejected', index: false });
+		expect(calls.embed).toBe(1);
+	});
+
+	test('a repeat detector that fails does not block a post', async () => {
+		const { submit } = setup('enforce', TRUSTED, {
+			isRepeat: async () => {
+				throw new Error('redis down');
+			},
+		});
+
+		expect((await submit(axis(1))).verdict).toBe('unaudited');
+	});
+
+	test('every decision is counted once', async () => {
+		const counted: string[] = [];
+		const { submit } = setup('enforce', NEW_ACCOUNT, { count: (v) => void counted.push(v) });
+
+		await submit(axis(0));
+		await submit(axis(1));
+		await submit(axis(0), { text: undefined });
+
+		expect(counted).toEqual(['verified', 'rejected', 'unverifiable']);
+	});
+});

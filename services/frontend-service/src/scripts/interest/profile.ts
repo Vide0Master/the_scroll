@@ -26,8 +26,8 @@ export const MIN_STRENGTH = 3;
 export const ACTIVE_AT = 2.5;
 /** Below this an interest is a mere hunch: not searched by, but it may grow into one. */
 export const HUNCH_AT = 0.5;
-/** A post closer than this (cosine) to an interest's direction belongs to it. */
-export const JOIN_COSINE = 0.55;
+/** A post closer than this (cosine) to an interest's direction belongs to it. The student's cosines are low (same topic, any language: median 0.31, other topic 0.12), so this is far below what e5 would need; chosen by sweep in ml/experiments/profile_experiment.mts. */
+export const JOIN_COSINE = 0.2;
 /** Two interests closer than this are one; only used when there is no room for a new one. */
 export const MERGE_COSINE = 0.8;
 export const MAX_INTERESTS = 8;
@@ -134,6 +134,7 @@ export function applySignal(
 	modelID: string,
 	now: number,
 	source?: PostSource,
+	joinCosine: number = JOIN_COSINE,
 ): InterestProfile {
 	const current = profile?.modelID === modelID ? profile : null;
 	const unchanged = (): InterestProfile => current ?? { modelID, interests: [], updatedAt: now };
@@ -190,7 +191,7 @@ export function applySignal(
 
 	return {
 		modelID,
-		interests: addToInterests(current?.interests ?? [], postVector, weight, now),
+		interests: addToInterests(current?.interests ?? [], postVector, weight, now, joinCosine),
 		updatedAt: now,
 		seen,
 		byAuthor,
@@ -208,6 +209,7 @@ function addToInterests(
 	postVector: number[],
 	weight: number,
 	now: number,
+	joinCosine: number,
 ): Interest[] {
 	const live = interests
 		.map((i) => ({ vector: faded(i, now), updatedAt: now }))
@@ -216,7 +218,7 @@ function addToInterests(
 		.map((interest, index) => ({ index, similarity: cosine(interest.vector, postVector) }))
 		.sort((a, b) => b.similarity - a.similarity)[0];
 
-	if (closest && closest.similarity >= JOIN_COSINE) {
+	if (closest && closest.similarity >= joinCosine) {
 		live[closest.index] = {
 			vector: live[closest.index].vector.map((x, i) => x + weight * postVector[i]),
 			updatedAt: now,

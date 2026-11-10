@@ -1,0 +1,90 @@
+{
+ "users": 300,
+ "budget": 30,
+ "scenarios": {
+  "1 theme": {
+   "single": {
+    "recallPerTheme": 0.83,
+    "weakestTheme": 0.83,
+    "shareInThemes": 0.05533333333333321,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.82,
+    "weakestTheme": 0.82,
+    "shareInThemes": 0.054666666666666544,
+    "results": 29.9
+   }
+  },
+  "2 themes, equal": {
+   "single": {
+    "recallPerTheme": 0.59,
+    "weakestTheme": 0.39666666666666667,
+    "shareInThemes": 0.07866666666666675,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.69,
+    "weakestTheme": 0.505,
+    "shareInThemes": 0.09200000000000005,
+    "results": 30
+   }
+  },
+  "2 themes, 3:1": {
+   "single": {
+    "recallPerTheme": 0.5004166666666666,
+    "weakestTheme": 0.18083333333333335,
+    "shareInThemes": 0.08033333333333335,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.5416666666666666,
+    "weakestTheme": 0.2758333333333333,
+    "shareInThemes": 0.09233333333333346,
+    "results": 30
+   }
+  },
+  "3 themes, mixed": {
+   "single": {
+    "recallPerTheme": 0.42722222222222217,
+    "weakestTheme": 0.07083333333333333,
+    "shareInThemes": 0.09755555555555569,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.4999999999999999,
+    "weakestTheme": 0.12333333333333334,
+    "shareInThemes": 0.11400000000000016,
+    "results": 30
+   }
+  },
+  "4 themes, mixed": {
+   "single": {
+    "recallPerTheme": 0.36791666666666667,
+    "weakestTheme": 0.035,
+    "shareInThemes": 0.10944444444444464,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.48604166666666665,
+    "weakestTheme": 0.08166666666666667,
+    "shareInThemes": 0.14344444444444457,
+    "results": 30
+   }
+  },
+  "5 themes, mixed": {
+   "single": {
+    "recallPerTheme": 0.3223333333333335,
+    "weakestTheme": 0.009166666666666667,
+    "shareInThemes": 0.11911111111111133,
+    "results": 30
+   },
+   "multi": {
+    "recallPerTheme": 0.44849999999999995,
+    "weakestTheme": 0.03,
+    "shareInThemes": 0.16311111111111126,
+    "results": 30
+   }
+  }
+ }
+}

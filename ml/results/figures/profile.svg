@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" font-family="sans-serif" font-size="12">
+<rect width="760" height="380" fill="white"/>
+<text x="380.0" y="24" text-anchor="middle" font-size="15" font-weight="bold">Held-out posts of the person's themes found in 30 results</text>
+<line x1="60" x2="740" y1="310.0" y2="310.0" stroke="#ddd"/>
+<text x="54" y="314.0" text-anchor="end">0</text>
+<line x1="60" x2="740" y1="258.0" y2="258.0" stroke="#ddd"/>
+<text x="54" y="262.0" text-anchor="end">0.2</text>
+<line x1="60" x2="740" y1="206.0" y2="206.0" stroke="#ddd"/>
+<text x="54" y="210.0" text-anchor="end">0.4</text>
+<line x1="60" x2="740" y1="154.0" y2="154.0" stroke="#ddd"/>
+<text x="54" y="158.0" text-anchor="end">0.6</text>
+<line x1="60" x2="740" y1="102.0" y2="102.0" stroke="#ddd"/>
+<text x="54" y="106.0" text-anchor="end">0.8</text>
+<line x1="60" x2="740" y1="50.0" y2="50.0" stroke="#ddd"/>
+<text x="54" y="54.0" text-anchor="end">1</text>
+<rect x="71.3" y="94.2" width="20.7" height="215.8" fill="#2a6fdb"/>
+<text x="81.7" y="90.2" text-anchor="middle" font-size="10">0.83</text>
+<rect x="94.0" y="96.8" width="20.7" height="213.2" fill="#e08a1e"/>
+<text x="104.3" y="92.8" text-anchor="middle" font-size="10">0.82</text>
+<rect x="116.7" y="94.2" width="20.7" height="215.8" fill="#3a9d5d"/>
+<text x="127.0" y="90.2" text-anchor="middle" font-size="10">0.83</text>
+<rect x="139.3" y="96.8" width="20.7" height="213.2" fill="#8a5cc8"/>
+<text x="149.7" y="92.8" text-anchor="middle" font-size="10">0.82</text>
+<text x="116.7" y="326" text-anchor="middle">1 theme</text>
+<rect x="184.7" y="156.6" width="20.7" height="153.4" fill="#2a6fdb"/>
+<text x="195.0" y="152.6" text-anchor="middle" font-size="10">0.59</text>
+<rect x="207.3" y="130.6" width="20.7" height="179.4" fill="#e08a1e"/>
+<text x="217.7" y="126.6" text-anchor="middle" font-size="10">0.69</text>
+<rect x="230.0" y="206.9" width="20.7" height="103.1" fill="#3a9d5d"/>
+<text x="240.3" y="202.9" text-anchor="middle" font-size="10">0.40</text>
+<rect x="252.7" y="178.7" width="20.7" height="131.3" fill="#8a5cc8"/>
+<text x="263.0" y="174.7" text-anchor="middle" font-size="10">0.51</text>
+<text x="230.0" y="326" text-anchor="middle">2 themes, equal</text>
+<rect x="298.0" y="179.9" width="20.7" height="130.1" fill="#2a6fdb"/>
+<text x="308.3" y="175.9" text-anchor="middle" font-size="10">0.50</text>
+<rect x="320.7" y="169.2" width="20.7" height="140.8" fill="#e08a1e"/>
+<text x="331.0" y="165.2" text-anchor="middle" font-size="10">0.54</text>
+<rect x="343.3" y="263.0" width="20.7" height="47.0" fill="#3a9d5d"/>
+<text x="353.7" y="259.0" text-anchor="middle" font-size="10">0.18</text>
+<rect x="366.0" y="238.3" width="20.7" height="71.7" fill="#8a5cc8"/>
+<text x="376.3" y="234.3" text-anchor="middle" font-size="10">0.28</text>
+<text x="343.3" y="326" text-anchor="middle">2 themes, 3:1</text>
+<rect x="411.3" y="198.9" width="20.7" height="111.1" fill="#2a6fdb"/>
+<text x="421.7" y="194.9" text-anchor="middle" font-size="10">0.43</text>
+<rect x="434.0" y="180.0" width="20.7" height="130.0" fill="#e08a1e"/>
+<text x="444.3" y="176.0" text-anchor="middle" font-size="10">0.50</text>
+<rect x="456.7" y="291.6" width="20.7" height="18.4" fill="#3a9d5d"/>
+<text x="467.0" y="287.6" text-anchor="middle" font-size="10">0.07</text>
+<rect x="479.3" y="277.9" width="20.7" height="32.1" fill="#8a5cc8"/>
+<text x="489.7" y="273.9" text-anchor="middle" font-size="10">0.12</text>
+<text x="456.7" y="326" text-anchor="middle">3 themes, mixed</text>
+<rect x="524.7" y="214.3" width="20.7" height="95.7" fill="#2a6fdb"/>
+<text x="535.0" y="210.3" text-anchor="middle" font-size="10">0.37</text>
+<rect x="547.3" y="183.6" width="20.7" height="126.4" fill="#e08a1e"/>
+<text x="557.7" y="179.6" text-anchor="middle" font-size="10">0.49</text>
+<rect x="570.0" y="300.9" width="20.7" height="9.1" fill="#3a9d5d"/>
+<text x="580.3" y="296.9" text-anchor="middle" font-size="10">0.04</text>
+<rect x="592.7" y="288.8" width="20.7" height="21.2" fill="#8a5cc8"/>
+<text x="603.0" y="284.8" text-anchor="middle" font-size="10">0.08</text>
+<text x="570.0" y="326" text-anchor="middle">4 themes, mixed</text>
+<rect x="638.0" y="226.2" width="20.7" height="83.8" fill="#2a6fdb"/>
+<text x="648.3" y="222.2" text-anchor="middle" font-size="10">0.32</text>
+<rect x="660.7" y="193.4" width="20.7" height="116.6" fill="#e08a1e"/>
+<text x="671.0" y="189.4" text-anchor="middle" font-size="10">0.45</text>
+<rect x="683.3" y="307.6" width="20.7" height="2.4" fill="#3a9d5d"/>
+<text x="693.7" y="303.6" text-anchor="middle" font-size="10">0.01</text>
+<rect x="706.0" y="302.2" width="20.7" height="7.8" fill="#8a5cc8"/>
+<text x="716.3" y="298.2" text-anchor="middle" font-size="10">0.03</text>
+<text x="683.3" y="326" text-anchor="middle">5 themes, mixed</text>
+<rect x="60" y="354" width="12" height="12" fill="#2a6fdb"/>
+<text x="77" y="364" font-size="10">one vector: mean</text>
+<rect x="230" y="354" width="12" height="12" fill="#e08a1e"/>
+<text x="247" y="364" font-size="10">several vectors: mean</text>
+<rect x="400" y="354" width="12" height="12" fill="#3a9d5d"/>
+<text x="417" y="364" font-size="10">one vector: weakest theme</text>
+<rect x="570" y="354" width="12" height="12" fill="#8a5cc8"/>
+<text x="587" y="364" font-size="10">several: weakest theme</text>
+</svg>

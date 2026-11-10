@@ -6,7 +6,8 @@ import { embeddingSchema } from '../../lib/vector';
 import { createIntegrity } from '../../lib/integrity';
 import { deleteUnauditedOf, deleteVector, upsertVector } from '../../lib/qdrant';
 import { createRedisReputations } from '../../lib/reputationStore';
-import { createVerifier } from '../../lib/verifier';
+import { createRepeatDetector, createVerdictCounter } from '../../lib/stats';
+import { createWorkerVerifier } from '../../lib/verifierPool';
 
 const postIDSchema = z.uuid();
 // What the vector is claimed to describe, sent next to it so the server can check the claim.
@@ -15,10 +16,13 @@ const contextSchema = z.object({
 	authorID: z.string().min(1).max(64).optional(),
 });
 
+const verdicts = createVerdictCounter(config.redisUrl);
 const decide = createIntegrity({
 	...config.verify,
 	verifiedModelID: config.verify.modelID,
-	embed: createVerifier(config.verify.modelDir),
+	embed: createWorkerVerifier(config.verify.modelDir),
+	isRepeat: createRepeatDetector(config.redisUrl),
+	count: verdicts.count,
 	reputations: createRedisReputations(config.redisUrl),
 
 	log: (message, details) => console.warn(`[integrity] ${message}`, details),
@@ -72,6 +76,11 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 
 		return reply.code(200).send(okResponse({ verdict: decision.verdict }));
 	});
+
+	/** How many posts got each verdict since the counters began. */
+	fastify.get('/vectors/metrics', async (_request, reply) =>
+		reply.code(200).send(okResponse({ verdicts: await verdicts.read() })),
+	);
 
 	fastify.delete('/vectors/:postID', async (request, reply) => {
 		const postID = postIDSchema.safeParse((request.params as { postID: string }).postID);

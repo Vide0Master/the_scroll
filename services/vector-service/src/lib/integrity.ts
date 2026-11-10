@@ -37,6 +37,14 @@ export interface IntegrityOptions {
 	reputations: ReputationStore;
 	/** A number in [0, 1); injected so tests are deterministic. */
 	random?: () => number;
+	/**
+	 * Whether this exact vector was already submitted. A trusted account's post that the draw
+	 * skipped is checked anyway when it repeats one: copying a good vector onto many posts is the
+	 * cheap way to use trust, and a repeat costs one check.
+	 */
+	isRepeat?: (vector: number[]) => Promise<boolean>;
+	/** Called once per decision, for counting. */
+	count?: (verdict: Verdict) => void;
 	log?: (message: string, details: Record<string, unknown>) => void;
 }
 
@@ -61,7 +69,7 @@ export function createIntegrity(options: IntegrityOptions) {
 	const log = options.log ?? (() => undefined);
 	const enforcing = options.mode === 'enforce';
 
-	return async function decide(submission: Submission): Promise<Decision> {
+	async function check(submission: Submission): Promise<Decision> {
 		if (options.mode === 'off') {
 			return { verdict: 'off', index: true };
 		}
@@ -76,7 +84,9 @@ export function createIntegrity(options: IntegrityOptions) {
 
 		const reputation: Reputation = await options.reputations.get(submission.authorID);
 
-		if (random() >= auditRate(reputation, options)) {
+		const repeat = await options.isRepeat?.(submission.vector).catch(() => false);
+
+		if (!repeat && random() >= auditRate(reputation, options)) {
 			return { verdict: 'unaudited', index: true };
 		}
 
@@ -109,5 +119,11 @@ export function createIntegrity(options: IntegrityOptions) {
 		return passed
 			? { verdict: 'verified', index: true }
 			: { verdict: 'rejected', index: !enforcing };
+	}
+
+	return async function decide(submission: Submission): Promise<Decision> {
+		const decision = await check(submission);
+		options.count?.(decision.verdict);
+		return decision;
 	};
 }
