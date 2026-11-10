@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { spellUnknownChars } from '../../../services/frontend-service/src/scripts/embedding/tokenize';
+import { spellUnknownChars } from '../../../packages/embedding/src';
 
 const known = new Set(['a', 'b', 'é', '‍']);
 const spell = (text: string, normalize = (t: string) => t) =>

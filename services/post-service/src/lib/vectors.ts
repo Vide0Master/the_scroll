@@ -3,11 +3,17 @@ import type { PostEmbedding } from '@the-scroll/types';
 
 export type EmbeddingCheck = 'ok' | 'invalid' | 'unavailable';
 
+export interface VectorOrigin {
+	text: string;
+	authorID: string;
+}
+
 /** Pointer storage of vector-service. Only the pointer is kept there; the post stays here. */
 export interface VectorClient {
 	/** Is this vector one that vector-service would accept (known model, size, unit length)? */
 	check(embedding: PostEmbedding): Promise<EmbeddingCheck>;
-	put(postID: string, embedding: PostEmbedding): Promise<void>;
+	/** `text` and `authorID` let vector-service check that the vector really describes the text. */
+	put(postID: string, embedding: PostEmbedding, origin: VectorOrigin): Promise<void>;
 	remove(postID: string): Promise<void>;
 }
 
@@ -48,8 +54,8 @@ export function createVectorClient(options: { url?: string; token?: string }): V
 
 			return response.ok ? 'ok' : response.status === 400 ? 'invalid' : 'unavailable';
 		},
-		async put(postID, embedding) {
-			const response = await call('PUT', `/${postID}`, embedding);
+		async put(postID, embedding, origin) {
+			const response = await call('PUT', `/${postID}`, { ...embedding, ...origin });
 
 			if (response && !response.ok) {
 				console.error(`Vector for ${postID} was refused: status ${response.status}`);

@@ -1,6 +1,6 @@
 import { env, pipeline } from '@huggingface/transformers';
 import { MODEL_PATH, type EmbedRequest, type EmbedResponse } from './protocol';
-import { spellUnknownChars } from './tokenize';
+import { spellUnknownChars } from '@the-scroll/embedding';
 
 interface Extractor {
 	(

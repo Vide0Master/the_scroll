@@ -217,7 +217,10 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			);
 
 			if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
-				await options.vectors.put(post.postID, semantics.embedding);
+				await options.vectors.put(post.postID, semantics.embedding, {
+					text: content || '',
+					authorID: request.userID!,
+				});
 			}
 
 			return reply.code(201).send(
@@ -294,7 +297,10 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 
 		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
 		if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
-			await options.vectors.put(postID, semantics.embedding);
+			await options.vectors.put(postID, semantics.embedding, {
+				text: content || '',
+				authorID: request.userID!,
+			});
 		}
 
 		return reply.code(200).send(

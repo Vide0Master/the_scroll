@@ -25,7 +25,8 @@
 		"react-i18next": "^17.0.12",
 		"react-router-dom": "^7.18.2",
 		"tailwindcss": "^4.3.3",
-		"zod": "^4.4.3"
+		"zod": "^4.4.3",
+		"@the-scroll/embedding": "*"
 	},
 	"devDependencies": {
 		"@babel/core": "^8.0.1",

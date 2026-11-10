@@ -3,7 +3,7 @@ export * from './factory';
 export * from './plugins/auth';
 export * from './plugins/requireRole';
 export * from './db';
-export { redisUrlFromEnv } from './cache/redisStore';
+export { getConnection as getRedisConnection, redisUrlFromEnv } from './cache/redisStore';
 export * from './prismaConfig';
 export type * from './types/fastify';
 export * from './internalAuth';

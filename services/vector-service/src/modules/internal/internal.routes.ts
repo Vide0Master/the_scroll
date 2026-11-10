@@ -3,9 +3,26 @@ import { z } from 'zod';
 import { failResponse, okResponse, requireInternalToken } from '@the-scroll/backend-core';
 import { config } from '../../config/env';
 import { embeddingSchema } from '../../lib/vector';
-import { deleteVector, upsertVector } from '../../lib/qdrant';
+import { createIntegrity } from '../../lib/integrity';
+import { deleteUnauditedOf, deleteVector, upsertVector } from '../../lib/qdrant';
+import { createRedisReputations } from '../../lib/reputationStore';
+import { createVerifier } from '../../lib/verifier';
 
 const postIDSchema = z.uuid();
+// What the vector is claimed to describe, sent next to it so the server can check the claim.
+const contextSchema = z.object({
+	text: z.string().min(1).max(10_000).optional(),
+	authorID: z.string().min(1).max(64).optional(),
+});
+
+const decide = createIntegrity({
+	...config.verify,
+	verifiedModelID: config.verify.modelID,
+	embed: createVerifier(config.verify.modelDir),
+	reputations: createRedisReputations(config.redisUrl),
+
+	log: (message, details) => console.warn(`[integrity] ${message}`, details),
+});
 
 /** Service-to-service routes, mounted at `/internal`, which no public proxy path reaches. */
 export const internalRoutes: FastifyPluginAsync = async (fastify) => {
@@ -21,14 +38,39 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 
 	fastify.put('/vectors/:postID', async (request, reply) => {
 		const postID = postIDSchema.safeParse((request.params as { postID: string }).postID);
-		const embedding = embeddingSchema.safeParse(request.body);
+		const { text, authorID, ...vector } = (request.body ?? {}) as Record<string, unknown>;
+		const embedding = embeddingSchema.safeParse(vector);
+		const context = contextSchema.safeParse({ text, authorID });
 
-		if (!postID.success || !embedding.success) {
+		if (!postID.success || !embedding.success || !context.success) {
 			return reply.code(400).send(failResponse('invalidVector', 'Vector is invalid.'));
 		}
 
-		await upsertVector(embedding.data.modelID, postID.data, embedding.data.vector);
-		return reply.code(200).send(okResponse());
+		const decision = await decide({
+			...embedding.data,
+			...context.data,
+			postID: postID.data,
+		});
+
+		if (decision.index) {
+			await upsertVector(embedding.data.modelID, postID.data, embedding.data.vector, {
+				authorID: context.data.authorID,
+				audited: decision.verdict === 'verified',
+			});
+		} else {
+			// A replaced post must not keep the pointer of its earlier text.
+			await deleteVector(postID.data);
+		}
+
+		if (
+			decision.verdict === 'rejected' &&
+			config.verify.mode === 'enforce' &&
+			context.data.authorID
+		) {
+			await deleteUnauditedOf(context.data.authorID);
+		}
+
+		return reply.code(200).send(okResponse({ verdict: decision.verdict }));
 	});
 
 	fastify.delete('/vectors/:postID', async (request, reply) => {

@@ -30,7 +30,8 @@ export function reportCacheError(error: unknown): void {
 
 const connections = new Map<string, Redis>();
 
-function getConnection(url: string): Redis {
+/** The shared connection for a Redis URL; also used for small per-account counters, not just the cache. */
+export function getConnection(url: string): Redis {
 	const existing = connections.get(url);
 
 	if (existing) {

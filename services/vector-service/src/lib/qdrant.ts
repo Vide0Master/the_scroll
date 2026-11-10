@@ -46,11 +46,35 @@ async function ensureCollection(modelID: string): Promise<string> {
 }
 
 /** Stores (or replaces) the pointer of a post. The point id is the postID, which is a UUID. */
-export async function upsertVector(modelID: string, postID: string, vector: number[]) {
+export async function upsertVector(
+	modelID: string,
+	postID: string,
+	vector: number[],
+	// `audited`: the server recomputed this vector and it matched; the others were accepted on trust.
+	origin: { authorID?: string; audited: boolean },
+) {
 	const name = await ensureCollection(modelID);
 	await call('PUT', `/collections/${name}/points?wait=true`, {
-		points: [{ id: postID, vector, payload: { postID } }],
+		points: [{ id: postID, vector, payload: { postID, ...origin } }],
 	});
+}
+
+/**
+ * After an author is caught with a forged vector: drop their vectors that were never checked, as
+ * they may be forged too. The posts stay; the checked ones stay.
+ */
+export async function deleteUnauditedOf(authorID: string) {
+	for (const modelID of config.models.keys()) {
+		const name = await ensureCollection(modelID);
+		await call('POST', `/collections/${name}/points/delete?wait=true`, {
+			filter: {
+				must: [
+					{ key: 'authorID', match: { value: authorID } },
+					{ key: 'audited', match: { value: false } },
+				],
+			},
+		});
+	}
 }
 
 /** Removes a post from every model's collection; callers don't know which model embedded it. */
