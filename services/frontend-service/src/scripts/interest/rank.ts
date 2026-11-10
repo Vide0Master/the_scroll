@@ -62,3 +62,59 @@ export function limitPerAuthor(posts: FeedPost[], max: number, viewerID?: string
 
 	return [...front, ...rest];
 }
+
+/** Share of a page taken from the newest posts, whatever the person's taste: how new tastes are found. */
+export const CHRONOLOGICAL_SHARE = 0.3;
+
+/**
+ * The page as the interests' lists interleaved by their share of results, with the newest posts
+ * mixed in at fixed positions. `perInterest` lists are in each interest's own order, `recent` is
+ * chronological. A post appears once; when one source runs dry the others fill its places.
+ */
+export function mixPage(perInterest: FeedPost[][], recent: FeedPost[]): FeedPost[] {
+	const sizes = perInterest.map((list) => list.length);
+	const total = sizes.reduce((a, b) => a + b, 0);
+	const taken = perInterest.map(() => 0);
+	const queues = perInterest.map((list) => [...list]);
+	const chronology = [...recent];
+	const used = new Set<string>();
+	const page: FeedPost[] = [];
+
+	const pull = (queue: FeedPost[]) => {
+		while (queue.length) {
+			const post = queue.shift()!;
+
+			if (!used.has(post.postID)) {
+				used.add(post.postID);
+				return post;
+			}
+		}
+
+		return null;
+	};
+	// The interest furthest behind its share goes next.
+	const nextInterest = () =>
+		queues
+			.map((_, n) => ({ n, behind: sizes[n] / total - taken[n] / (page.length + 1) }))
+			.filter(({ n }) => queues[n].length)
+			.sort((a, b) => b.behind - a.behind)[0]?.n;
+
+	for (let i = 0; i < total + recent.length; i++) {
+		const wantsRecent =
+			Math.floor((i + 1) * CHRONOLOGICAL_SHARE) > Math.floor(i * CHRONOLOGICAL_SHARE);
+		let post = wantsRecent ? pull(chronology) : null;
+
+		for (let n = nextInterest(); !post && n !== undefined; n = nextInterest()) {
+			post = pull(queues[n]);
+			taken[n]++;
+		}
+
+		post ??= pull(chronology);
+
+		if (post) {
+			page.push(post);
+		}
+	}
+
+	return page;
+}

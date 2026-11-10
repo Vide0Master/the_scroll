@@ -91,7 +91,7 @@ test.describe('embedding a post on the device', () => {
 										.objectStore('profiles')
 										.get(userID);
 									get.onsuccess = () =>
-										resolve(get.result?.vector?.[330] ?? null);
+										resolve(get.result?.interests?.[0]?.vector?.[330] ?? null);
 								};
 							}),
 						account.userID,

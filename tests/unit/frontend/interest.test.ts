@@ -11,10 +11,17 @@ import {
 	MAX_SEEN,
 	MIN_STRENGTH,
 	applySignal,
-	queryVector,
+	queryPlan,
+	toProfile,
+	ACTIVE_AT,
+	MAX_INTERESTS,
 	type InterestProfile,
 	type PostSource,
 } from '../../../services/frontend-service/src/scripts/interest/profile';
+import {
+	CHRONOLOGICAL_SHARE,
+	mixPage,
+} from '../../../services/frontend-service/src/scripts/interest/rank';
 import {
 	clearProfile,
 	loadProfile,
@@ -24,6 +31,10 @@ import { trackInteraction } from '../../../services/frontend-service/src/scripts
 const axis = (i: number) => Array.from({ length: MODEL_DIMENSIONS }, (_, n) => (n === i ? 1 : 0));
 const dot = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 const T0 = 1_000_000;
+/** What the profile holds along one axis, over all its interests. */
+const along = (profile: InterestProfile | null, i: number) =>
+	(profile?.interests ?? []).reduce((sum, interest) => sum + interest.vector[i], 0);
+const BUDGET = 30;
 
 function learn(history: [Parameters<typeof applySignal>[1], number][]) {
 	let profile: InterestProfile | null = null;
@@ -39,30 +50,30 @@ test.describe('interest profile', () => {
 	test('a signal adds the post vector scaled by its weight', () => {
 		const profile = applySignal(null, 'reply', axis(5), MODEL_ID, T0);
 
-		expect(profile.vector[5]).toBe(1.5);
-		expect(profile.vector.filter((x) => x !== 0)).toHaveLength(1);
+		expect(along(profile, 5)).toBe(1.5);
+		expect(profile.interests).toHaveLength(1);
 	});
 
 	test('undoing a like takes back exactly what it added', () => {
 		const liked = applySignal(null, 'like', axis(5), MODEL_ID, T0);
 		const undone = applySignal(liked, 'unlike', axis(5), MODEL_ID, T0);
 
-		expect(undone.vector.every((x) => Math.abs(x) < 1e-12)).toBe(true);
+		expect(undone.interests).toHaveLength(0);
 	});
 
 	test('old interest fades by half every half-life', () => {
 		const profile = applySignal(null, 'like', axis(5), MODEL_ID, T0);
 		const later = applySignal(profile, 'like', axis(6), MODEL_ID, T0 + HALF_LIFE_MS);
 
-		expect(later.vector[5]).toBeCloseTo(0.5);
-		expect(later.vector[6]).toBeCloseTo(1);
+		expect(along(later, 5)).toBeCloseTo(0.5);
+		expect(along(later, 6)).toBeCloseTo(1);
 	});
 
 	test('a profile of another model is dropped, never mixed', () => {
 		const old = applySignal(null, 'like', axis(5), 'other-model', T0);
 		const next = applySignal(old, 'like', axis(6), MODEL_ID, T0);
 
-		expect(next.vector[5]).toBe(0);
+		expect(along(next, 5)).toBe(0);
 		expect(next.modelID).toBe(MODEL_ID);
 	});
 
@@ -71,28 +82,33 @@ test.describe('interest profile', () => {
 			['like', 1],
 			['like', 1],
 		]);
-		expect(queryVector(weak, T0)).toBeNull();
-		expect(queryVector(null, T0)).toBeNull();
+		expect(queryPlan(weak, T0, BUDGET)).toBeNull();
+		expect(queryPlan(null, T0, BUDGET)).toBeNull();
 
 		const strong = learn(Array.from({ length: Math.ceil(MIN_STRENGTH) }, () => ['like', 1]));
-		const query = queryVector(strong, T0)!;
-		expect(Math.hypot(...query)).toBeCloseTo(1);
-		expect(query[1]).toBeCloseTo(1);
+		const [query] = queryPlan(strong, T0, BUDGET)!;
+		expect(Math.hypot(...query.vector)).toBeCloseTo(1);
+		expect(query.vector[1]).toBeCloseTo(1);
+		expect(query.limit).toBe(BUDGET);
 	});
 
 	test('evidence that has faded away no longer makes a query', () => {
 		const strong = learn(Array.from({ length: 4 }, () => ['like', 1]));
 
-		expect(queryVector(strong, T0)).not.toBeNull();
-		expect(queryVector(strong, T0 + 10 * HALF_LIFE_MS)).toBeNull();
+		expect(queryPlan(strong, T0, BUDGET)).not.toBeNull();
+		expect(queryPlan(strong, T0 + 10 * HALF_LIFE_MS, BUDGET)).toBeNull();
 	});
 
 	test('different histories give different queries', () => {
-		const music = queryVector(learn(Array.from({ length: 4 }, () => ['like', 10])), T0)!;
-		const food = queryVector(learn(Array.from({ length: 4 }, () => ['like', 20])), T0)!;
+		const [music] = queryPlan(
+			learn(Array.from({ length: 4 }, () => ['like', 10])),
+			T0,
+			BUDGET,
+		)!;
+		const [food] = queryPlan(learn(Array.from({ length: 4 }, () => ['like', 20])), T0, BUDGET)!;
 
-		expect(dot(music, music)).toBeCloseTo(1);
-		expect(dot(music, food)).toBeCloseTo(0);
+		expect(dot(music.vector, music.vector)).toBeCloseTo(1);
+		expect(dot(music.vector, food.vector)).toBeCloseTo(0);
 	});
 });
 
@@ -100,6 +116,154 @@ const from = (postID: string, authorID = 'author', isOwn = false): PostSource =>
 	postID,
 	authorID,
 	isOwn,
+});
+
+/** Several themes at once: axes 10, 20, 30 are unrelated themes, each with `count` likes. */
+const likes = (themes: [number, number][]) =>
+	learn(
+		themes.flatMap(([axisIndex, count]) =>
+			Array.from({ length: count }, () => ['like', axisIndex] as ['like', number]),
+		),
+	);
+
+test.describe('several interests', () => {
+	test('two unrelated themes stay two interests, not an average between them', () => {
+		const profile = likes([
+			[10, 4],
+			[20, 4],
+		]);
+		const plan = queryPlan(profile, T0, BUDGET)!;
+
+		expect(profile!.interests).toHaveLength(2);
+		expect(plan).toHaveLength(2);
+		expect(plan.map((q) => q.vector.findIndex((x) => x > 0.99)).sort()).toEqual([10, 20]);
+	});
+
+	test('posts about one theme join one interest', () => {
+		const near = (tilt: number) => axis(10).map((x, i) => (i === 11 ? tilt : x));
+		let profile: InterestProfile | null = null;
+
+		for (const tilt of [0, 0.2, 0.4]) {
+			profile = applySignal(profile, 'like', near(tilt), MODEL_ID, T0);
+		}
+
+		expect(profile!.interests).toHaveLength(1);
+	});
+
+	test('the results are shared by strength, but a rare theme still gets its minimum', () => {
+		const plan = queryPlan(
+			likes([
+				[10, 12],
+				[20, 3],
+			]),
+			T0,
+			BUDGET,
+		)!;
+		const limitOf = (axisIndex: number) => plan.find((q) => q.vector[axisIndex] > 0.99)!.limit;
+
+		expect(plan.reduce((sum, q) => sum + q.limit, 0)).toBe(BUDGET);
+		expect(limitOf(10)).toBeGreaterThan(limitOf(20));
+		expect(limitOf(20)).toBeGreaterThanOrEqual(3);
+	});
+
+	test('a single like of a distant theme is a hunch: it gets a few results, not a full share', () => {
+		const plan = queryPlan(
+			likes([
+				[10, 6],
+				[20, 1],
+			]),
+			T0,
+			BUDGET,
+		)!;
+		const hunch = plan.find((q) => !q.active)!;
+
+		expect(plan.filter((q) => q.active)).toHaveLength(1);
+		expect(hunch.vector[20]).toBeCloseTo(1);
+		expect(hunch.limit).toBeLessThan(plan.find((q) => q.active)!.limit);
+		expect(plan.reduce((sum, q) => sum + q.limit, 0)).toBe(BUDGET);
+	});
+
+	test('a hunch grows into an interest with more evidence', () => {
+		const grown = likes([
+			[10, 6],
+			[20, Math.ceil(ACTIVE_AT)],
+		]);
+
+		expect(queryPlan(grown, T0, BUDGET)!.every((q) => q.active)).toBe(true);
+	});
+
+	test('one author cannot make an interest of their own in a day', () => {
+		let profile = likes([[10, 6]]);
+
+		for (let i = 0; i < 20; i++) {
+			profile = applySignal(profile, 'like', axis(20), MODEL_ID, T0, from(`x${i}`, 'pusher'));
+		}
+
+		const plan = queryPlan(profile, T0, BUDGET)!;
+		expect(plan.some((q) => q.active && q.vector[20] > 0.99)).toBe(false);
+	});
+
+	test('the number of interests stays bounded; the weakest goes first', () => {
+		let profile: InterestProfile | null = likes([[0, 5]]);
+
+		for (let n = 1; n <= MAX_INTERESTS + 3; n++) {
+			profile = applySignal(profile, 'like', axis(n), MODEL_ID, T0);
+		}
+
+		expect(profile!.interests).toHaveLength(MAX_INTERESTS);
+		expect(along(profile, 0)).toBeCloseTo(5);
+	});
+
+	test('a profile saved with one vector becomes one interest', () => {
+		const old = { modelID: MODEL_ID, vector: axis(4), updatedAt: T0 };
+		const profile = toProfile(old)!;
+
+		expect(profile.interests).toHaveLength(1);
+		expect(along(profile, 4)).toBe(1);
+		expect(toProfile({ modelID: MODEL_ID, updatedAt: T0, vector: [1] })).toBeNull();
+		expect(toProfile(null)).toBeNull();
+	});
+});
+
+const post = (postID: string) => ({ postID }) as unknown as Parameters<typeof mixPage>[1][number];
+const ids = (prefix: string, count: number) =>
+	Array.from({ length: count }, (_, n) => post(`${prefix}${n}`));
+
+test.describe('mixing the page', () => {
+	test('the newest posts take their share, the interests share the rest', () => {
+		const page = mixPage([ids('a', 20), ids('b', 10)], ids('r', 20)).map((p) => p.postID);
+		const first = page.slice(0, 30);
+
+		expect(first.filter((id) => id.startsWith('r')).length).toBe(
+			Math.floor(30 * CHRONOLOGICAL_SHARE),
+		);
+		// a:b are asked for 2:1 among the interest posts
+		const a = first.filter((id) => id.startsWith('a')).length;
+		const b = first.filter((id) => id.startsWith('b')).length;
+		expect(a).toBeGreaterThan(b);
+		expect(b).toBeGreaterThan(0);
+	});
+
+	test('a post found twice appears once, and a dry source is replaced by the others', () => {
+		const shared = post('same');
+		const page = mixPage(
+			[[shared, post('a1')], [shared]],
+			[shared, post('r1'), post('r2')],
+		).map((p) => p.postID);
+
+		expect(page.filter((id) => id === 'same')).toHaveLength(1);
+		expect(new Set(page)).toEqual(new Set(['same', 'a1', 'r1', 'r2']));
+	});
+
+	test('with nothing from the interests it is the chronological list', () => {
+		expect(mixPage([[], []], ids('r', 5)).map((p) => p.postID)).toEqual([
+			'r0',
+			'r1',
+			'r2',
+			'r3',
+			'r4',
+		]);
+	});
 });
 
 test.describe('limits on what one post or author can add', () => {
@@ -110,7 +274,7 @@ test.describe('limits on what one post or author can add', () => {
 		expect(again).toBe(once);
 
 		const liked = applySignal(once, 'like', axis(5), MODEL_ID, T0, from('p1'));
-		expect(liked.vector[5]).toBeCloseTo(1.1);
+		expect(along(liked, 5)).toBeCloseTo(1.1);
 	});
 
 	test('one author adds at most the daily cap, however many posts they have', () => {
@@ -120,23 +284,23 @@ test.describe('limits on what one post or author can add', () => {
 			profile = applySignal(profile, 'like', axis(5), MODEL_ID, T0, from(id));
 		}
 
-		expect(profile!.vector[5]).toBeCloseTo(AUTHOR_DAILY_CAP);
+		expect(along(profile, 5)).toBeCloseTo(AUTHOR_DAILY_CAP);
 	});
 
 	test('the cap is shared between signal kinds and trims the last signal to fit', () => {
 		const liked = applySignal(null, 'like', axis(5), MODEL_ID, T0, from('p1'));
 		const replied = applySignal(liked, 'reply', axis(5), MODEL_ID, T0, from('p2'));
 
-		expect(replied.vector[5]).toBeCloseTo(AUTHOR_DAILY_CAP);
+		expect(along(replied, 5)).toBeCloseTo(AUTHOR_DAILY_CAP);
 	});
 
 	test('the cap is per author and opens again the next day', () => {
 		const first = applySignal(null, 'reply', axis(5), MODEL_ID, T0, from('p1', 'a'));
 		const other = applySignal(first, 'reply', axis(6), MODEL_ID, T0, from('p2', 'b'));
-		expect(other.vector[6]).toBeCloseTo(1.5);
+		expect(along(other, 6)).toBeCloseTo(1.5);
 
 		const capped = applySignal(other, 'like', axis(7), MODEL_ID, T0, from('p3', 'a'));
-		expect(capped.vector[7]).toBeCloseTo(AUTHOR_DAILY_CAP - 1.5);
+		expect(along(capped, 7)).toBeCloseTo(AUTHOR_DAILY_CAP - 1.5);
 
 		const next = applySignal(
 			capped,
@@ -146,7 +310,7 @@ test.describe('limits on what one post or author can add', () => {
 			T0 + AUTHOR_WINDOW_MS,
 			from('p4', 'a'),
 		);
-		expect(next.vector[8]).toBeCloseTo(1);
+		expect(along(next, 8)).toBeCloseTo(1);
 	});
 
 	test('your own posts are not limited by the author cap', () => {
@@ -156,7 +320,7 @@ test.describe('limits on what one post or author can add', () => {
 			profile = applySignal(profile, 'post', axis(5), MODEL_ID, T0, from(id, 'me', true));
 		}
 
-		expect(profile!.vector[5]).toBeCloseTo(4.5);
+		expect(along(profile, 5)).toBeCloseTo(4.5);
 	});
 
 	test('no single author can switch the profile on alone', () => {
@@ -166,19 +330,19 @@ test.describe('limits on what one post or author can add', () => {
 			profile = applySignal(profile, 'like', axis(5), MODEL_ID, T0, from(`p${i}`));
 		}
 
-		expect(queryVector(profile, T0)).toBeNull();
+		expect(queryPlan(profile, T0, BUDGET)).toBeNull();
 	});
 
 	test('an unlike only undoes a like that counted', () => {
 		const nothing = applySignal(null, 'unlike', axis(5), MODEL_ID, T0, from('p1'));
-		expect(nothing.vector.every((x) => x === 0)).toBe(true);
+		expect(nothing.interests).toHaveLength(0);
 
 		const liked = applySignal(null, 'like', axis(5), MODEL_ID, T0, from('p1'));
 		const undone = applySignal(liked, 'unlike', axis(5), MODEL_ID, T0, from('p1'));
-		expect(undone.vector.every((x) => Math.abs(x) < 1e-12)).toBe(true);
+		expect(undone.interests).toHaveLength(0);
 
 		const relike = applySignal(undone, 'like', axis(5), MODEL_ID, T0, from('p1', 'author'));
-		expect(relike.vector[5]).toBeCloseTo(1);
+		expect(along(relike, 5)).toBeCloseTo(1);
 	});
 
 	test('the list of what counted stays bounded', () => {
@@ -207,7 +371,7 @@ test.describe('tracking interactions', () => {
 			),
 		);
 
-		expect((await loadProfile('tracked'))!.vector[7]).toBeCloseTo(10);
+		expect(along(await loadProfile('tracked'), 7)).toBeCloseTo(10);
 	});
 
 	test('a post whose vector is known needs no model', async () => {
@@ -217,7 +381,7 @@ test.describe('tracking interactions', () => {
 
 		await trackInteraction('tracked', 'post', { vector: axis(3), modelID: MODEL_ID }, T0);
 
-		expect((await loadProfile('tracked'))!.vector[3]).toBe(1.5);
+		expect(along(await loadProfile('tracked'), 3)).toBe(1.5);
 	});
 
 	test('a missing model loses the signal quietly', async () => {

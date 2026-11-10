@@ -16,9 +16,9 @@ async function publish(api: APIRequestContext, content: string, axis?: number) {
 }
 
 /** Writes a profile that likes `axis` straight into the browser's IndexedDB, like the app would. */
-function seedProfile(page: Page, userID: string, axis: number) {
+function seedProfile(page: Page, userID: string, ...axes: number[]) {
 	return page.evaluate(
-		({ userID, vector, modelID }) =>
+		({ userID, vectors, modelID }) =>
 			new Promise<void>((resolve, reject) => {
 				const open = indexedDB.open('scroll-interest', 1);
 				open.onupgradeneeded = () => open.result.createObjectStore('profiles');
@@ -26,13 +26,17 @@ function seedProfile(page: Page, userID: string, axis: number) {
 				open.onsuccess = () => {
 					const tx = open.result.transaction('profiles', 'readwrite');
 					tx.objectStore('profiles').put(
-						{ modelID, vector, updatedAt: Date.now() },
+						{
+							modelID,
+							interests: vectors.map((vector) => ({ vector, updatedAt: Date.now() })),
+							updatedAt: Date.now(),
+						},
 						userID,
 					);
 					tx.oncomplete = () => resolve();
 				};
 			}),
-		{ userID, vector: unit(axis).map((x) => x * 5), modelID: MODEL },
+		{ userID, vectors: axes.map((axis) => unit(axis).map((x) => x * 5)), modelID: MODEL },
 	);
 }
 
@@ -68,6 +72,45 @@ test.describe('the personalised feed', () => {
 			await expect(userPage.locator('article', { hasText: plain })).toBeVisible();
 			// Only the best match is certain: the rest depend on other posts that have vectors.
 			expect((await orderOf(userPage, [match, other, plain]))[0]).toBe(match);
+		} finally {
+			for (const { postID } of created) {
+				await author.delete(`${POSTS}/${postID}`);
+			}
+			await author.dispose();
+		}
+	});
+
+	test('a person with two interests sees posts of both above unrelated ones', async ({
+		userPage,
+		account,
+		otherAccount,
+		playwright,
+	}) => {
+		const tag = randomUUID().slice(0, 8);
+		const [cats, cars] = [`cats ${tag}`, `cars ${tag}`];
+		const author = await signIn(playwright, otherAccount);
+		const created: { postID: string }[] = [];
+
+		try {
+			created.push(await publish(author, cats, 300));
+			created.push(await publish(author, cars, 310));
+			for (let n = 0; n < 12; n++) {
+				created.push(await publish(author, `plain ${n} ${tag}`));
+			}
+
+			await userPage.goto('/');
+			await seedProfile(userPage, account.userID, 300, 310);
+			await userPage.reload();
+
+			await expect(userPage.locator('article', { hasText: `plain 11 ${tag}` })).toBeVisible();
+			// An average of the two themes would sit between them and find neither.
+			const order = await orderOf(userPage, [cats, cars]);
+			const shown = await userPage.locator('article').allInnerTexts();
+			expect(order).toHaveLength(2);
+			for (const text of [cats, cars]) {
+				expect(shown.findIndex((t) => t.includes(text))).toBeGreaterThanOrEqual(0);
+				expect(shown.findIndex((t) => t.includes(text))).toBeLessThan(6);
+			}
 		} finally {
 			for (const { postID } of created) {
 				await author.delete(`${POSTS}/${postID}`);

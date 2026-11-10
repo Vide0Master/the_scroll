@@ -1,59 +1,58 @@
-import type { FeedPost } from '@the-scroll/types';
 import { api } from '../api';
 import { isLowEndDevice } from '../device';
 import { MODEL_ID } from '../embedding/protocol';
-import { queryVector } from './profile';
-import { limitPerAuthor, rankPosts } from './rank';
+import { queryPlan } from './profile';
+import { limitPerAuthor, mixPage, rankPosts } from './rank';
 import { loadProfile } from './store';
 
 const FEED_PAGE = 30;
-const SEARCH_LIMIT = 30;
-const SEARCH_LIMIT_LOW_END = 10;
+const SEARCH_BUDGET = 30;
+const SEARCH_BUDGET_LOW_END = 10;
 const MAX_PER_AUTHOR = 3;
 
 /**
- * The first page of the personalised feed. The newest posts always take part, so fresh ones are
- * never hidden; the vector search adds posts that match the person's taste, and the client
- * orders the lot. With no usable profile (cold start, other model) or no search result it is just
+ * The first page of the personalised feed. A share of the page is always the newest posts, so
+ * fresh ones are never hidden and new tastes get found; one search per interest adds posts that
+ * match the person's taste, and the client mixes the lists. With no usable profile (cold start, other model) or no search result it is just
  * the chronological page, so the feed never depends on the model. The cursor continues the
  * chronological feed past this page.
  */
 export async function loadForYouFirstPage(userID: string | undefined) {
 	const recent = await api.posts.getFeed(FEED_PAGE, undefined, 'all');
 	const profile = userID ? await loadProfile(userID) : null;
-	const query = profile?.modelID === MODEL_ID ? queryVector(profile, Date.now()) : null;
+	const plan =
+		profile?.modelID === MODEL_ID
+			? queryPlan(
+					profile,
+					Date.now(),
+					isLowEndDevice() ? SEARCH_BUDGET_LOW_END : SEARCH_BUDGET,
+				)
+			: null;
 
-	if (!query) {
+	if (!plan) {
 		return recent;
 	}
 
 	try {
-		const found = await api.vectors.search({
-			modelID: MODEL_ID,
-			vector: query,
-			limit: isLowEndDevice() ? SEARCH_LIMIT_LOW_END : SEARCH_LIMIT,
-		});
-		const candidates = found.candidates ?? [];
-		const fetched = candidates.length
-			? ((await api.posts.batch(candidates.map((c) => c.postID))).posts ?? [])
-			: [];
+		const now = Date.now();
+		const searches = await Promise.all(
+			plan.map(async ({ vector, limit }) => {
+				const found = await api.vectors.search({ modelID: MODEL_ID, vector, limit });
+				const candidates = found.candidates ?? [];
+				const posts = candidates.length
+					? ((await api.posts.batch(candidates.map((c) => c.postID))).posts ?? [])
+					: [];
 
-		if (fetched.length === 0) {
+				return rankPosts(posts, new Map(candidates.map((c) => [c.postID, c.score])), now);
+			}),
+		);
+
+		if (searches.every((posts) => posts.length === 0)) {
 			return recent;
 		}
 
-		const pool = new Map<string, FeedPost>();
-		for (const post of [...(recent.posts ?? []), ...fetched]) {
-			pool.set(post.postID, post);
-		}
-
-		const similarity = new Map(candidates.map((c) => [c.postID, c.score]));
 		return {
-			posts: limitPerAuthor(
-				rankPosts([...pool.values()], similarity, Date.now()),
-				MAX_PER_AUTHOR,
-				userID,
-			),
+			posts: limitPerAuthor(mixPage(searches, recent.posts ?? []), MAX_PER_AUTHOR, userID),
 			nextCursor: recent.nextCursor,
 		};
 	} catch {

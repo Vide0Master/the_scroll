@@ -16,16 +16,42 @@ export const SIGNAL_WEIGHT: Record<Signal, number> = {
 /** An interest older than this counts half as much. */
 export const HALF_LIFE_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** Below this much (decayed) evidence there is no profile worth ranking by. */
+/** Below this much (decayed) evidence in all active interests together there is no profile worth ranking by. */
 export const MIN_STRENGTH = 3;
 
 /**
- * Taste as one vector: the sum of the vectors of posts the person dealt with, each scaled by its
- * signal and faded with age. It stays on the device; only a query derived from it is ever sent.
+ * An interest takes part in the search once it holds this much evidence. Above `AUTHOR_DAILY_CAP`
+ * on purpose: one author cannot make an interest of their own in a day.
+ */
+export const ACTIVE_AT = 2.5;
+/** Below this an interest is a mere hunch: not searched by, but it may grow into one. */
+export const HUNCH_AT = 0.5;
+/** A post closer than this (cosine) to an interest's direction belongs to it. */
+export const JOIN_COSINE = 0.55;
+/** Two interests closer than this are one; only used when there is no room for a new one. */
+export const MERGE_COSINE = 0.8;
+export const MAX_INTERESTS = 8;
+/** Searches made per page: the strongest active interests, plus one hunch. */
+export const MAX_ACTIVE_QUERIES = 3;
+/** Fewest results an active interest asks for, whatever its strength next to the others. */
+export const MIN_SHARE = 3;
+/** Part of the results a hunch asks for. */
+export const HUNCH_SHARE = 0.1;
+
+/** One facet of taste: the sum of the vectors of posts about one theme, scaled and faded. */
+export interface Interest {
+	vector: number[];
+	updatedAt: number;
+}
+
+/**
+ * Taste as a few vectors, one per theme the person keeps coming back to, so "cats" and "cars"
+ * stay apart instead of averaging into something in between. It stays on the device; only
+ * queries derived from it are ever sent.
  */
 export interface InterestProfile {
 	modelID: string;
-	vector: number[];
+	interests: Interest[];
 	updatedAt: number;
 	/** `signal:postID` of what already counted, so seeing a post again adds nothing. */
 	seen?: string[];
@@ -52,23 +78,48 @@ export const MAX_AUTHORS = 200;
 export const AUTHOR_DAILY_CAP = 2;
 export const AUTHOR_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export const isInterestProfile = (value: unknown): value is InterestProfile => {
-	const profile = value as Partial<InterestProfile> | null;
+const isVector = (value: unknown): value is number[] =>
+	Array.isArray(value) && value.length === MODEL_DIMENSIONS && value.every(Number.isFinite);
 
-	return (
-		!!profile &&
-		typeof profile.modelID === 'string' &&
-		typeof profile.updatedAt === 'number' &&
-		Array.isArray(profile.vector) &&
-		profile.vector.length === MODEL_DIMENSIONS &&
-		profile.vector.every(Number.isFinite) &&
-		(profile.seen === undefined || Array.isArray(profile.seen)) &&
-		(profile.byAuthor === undefined || typeof profile.byAuthor === 'object')
-	);
-};
+/**
+ * A stored value as a profile, or null when it is not one. A profile saved before interests
+ * existed (a single `vector`) becomes one interest.
+ */
+export function toProfile(value: unknown): InterestProfile | null {
+	const profile = value as (Partial<InterestProfile> & { vector?: unknown }) | null;
+
+	if (
+		!profile ||
+		typeof profile.modelID !== 'string' ||
+		typeof profile.updatedAt !== 'number' ||
+		(profile.seen !== undefined && !Array.isArray(profile.seen)) ||
+		(profile.byAuthor !== undefined && typeof profile.byAuthor !== 'object')
+	) {
+		return null;
+	}
+
+	const interests =
+		profile.interests ??
+		(isVector(profile.vector)
+			? [{ vector: profile.vector, updatedAt: profile.updatedAt }]
+			: null);
+
+	if (
+		!Array.isArray(interests) ||
+		!interests.every((i) => isVector(i?.vector) && typeof i.updatedAt === 'number')
+	) {
+		return null;
+	}
+
+	return { ...profile, interests } as InterestProfile;
+}
 
 const fade = (from: number, to: number) => 0.5 ** (Math.max(0, to - from) / HALF_LIFE_MS);
 const norm = (vector: number[]) => Math.hypot(...vector);
+const dot = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+const faded = (interest: Interest, now: number) =>
+	interest.vector.map((x) => x * fade(interest.updatedAt, now));
+const cosine = (a: number[], b: number[]) => dot(a, b) / (norm(a) * norm(b) || 1);
 
 /**
  * The profile after one more signal. A profile of another model is dropped, never mixed: vectors
@@ -85,8 +136,7 @@ export function applySignal(
 	source?: PostSource,
 ): InterestProfile {
 	const current = profile?.modelID === modelID ? profile : null;
-	const unchanged = (): InterestProfile =>
-		current ?? { modelID, vector: postVector.map(() => 0), updatedAt: now };
+	const unchanged = (): InterestProfile => current ?? { modelID, interests: [], updatedAt: now };
 
 	let weight = SIGNAL_WEIGHT[signal];
 	let seen = current?.seen ?? [];
@@ -130,7 +180,6 @@ export function applySignal(
 		}
 	}
 
-	const factor = current ? fade(current.updatedAt, now) : 0;
 	const entries = Object.entries(byAuthor);
 
 	if (entries.length > MAX_AUTHORS) {
@@ -141,21 +190,138 @@ export function applySignal(
 
 	return {
 		modelID,
-		vector: postVector.map((x, i) => (current ? current.vector[i] * factor : 0) + weight * x),
+		interests: addToInterests(current?.interests ?? [], postVector, weight, now),
 		updatedAt: now,
 		seen,
 		byAuthor,
 	};
 }
 
-/** The unit vector to search by, or null while there is too little evidence (cold start). */
-export function queryVector(profile: InterestProfile | null, now: number): number[] | null {
+/**
+ * The interests after a post of weight `weight`: it joins the interest it is closest to, or, when
+ * none is close enough, starts a new one. A negative weight (an unlike) takes back from the
+ * closest one. Faded-out interests are dropped; over `MAX_INTERESTS` the two closest merge, or
+ * else the weakest goes.
+ */
+function addToInterests(
+	interests: Interest[],
+	postVector: number[],
+	weight: number,
+	now: number,
+): Interest[] {
+	const live = interests
+		.map((i) => ({ vector: faded(i, now), updatedAt: now }))
+		.filter((i) => norm(i.vector) > 1e-9);
+	const closest = live
+		.map((interest, index) => ({ index, similarity: cosine(interest.vector, postVector) }))
+		.sort((a, b) => b.similarity - a.similarity)[0];
+
+	if (closest && closest.similarity >= JOIN_COSINE) {
+		live[closest.index] = {
+			vector: live[closest.index].vector.map((x, i) => x + weight * postVector[i]),
+			updatedAt: now,
+		};
+	} else if (weight > 0) {
+		live.push({ vector: postVector.map((x) => weight * x), updatedAt: now });
+	}
+
+	const kept = live.filter((i) => norm(i.vector) > 1e-9);
+
+	while (kept.length > MAX_INTERESTS) {
+		let pair: [number, number] | null = null;
+		let best = MERGE_COSINE;
+
+		for (let a = 0; a < kept.length; a++) {
+			for (let b = a + 1; b < kept.length; b++) {
+				const similarity = cosine(kept[a].vector, kept[b].vector);
+
+				if (similarity >= best) {
+					best = similarity;
+					pair = [a, b];
+				}
+			}
+		}
+
+		if (pair) {
+			const [a, b] = pair;
+			kept[a] = {
+				vector: kept[a].vector.map((x, i) => x + kept[b].vector[i]),
+				updatedAt: now,
+			};
+			kept.splice(b, 1);
+		} else {
+			const weakest = kept.reduce(
+				(w, i, n) => (norm(i.vector) < norm(kept[w].vector) ? n : w),
+				0,
+			);
+			kept.splice(weakest, 1);
+		}
+	}
+
+	return kept;
+}
+
+/** One search to make: a unit vector and how many results to ask for. */
+export interface Query {
+	vector: number[];
+	limit: number;
+	/** An active interest is a settled taste; the other kind is a hunch being tried out. */
+	active: boolean;
+}
+
+/**
+ * What to search by, or null while there is too little evidence (cold start). Each of the
+ * strongest active interests gets a share of `budget` results in proportion to its strength, but
+ * never less than `MIN_SHARE`, so a rare interest is not crowded out by a dominant one. One
+ * hunch (a weak, new interest) gets a small share too: how a new taste is found.
+ */
+export function queryPlan(
+	profile: InterestProfile | null,
+	now: number,
+	budget: number,
+): Query[] | null {
 	if (!profile) {
 		return null;
 	}
 
-	const faded = profile.vector.map((x) => x * fade(profile.updatedAt, now));
-	const strength = norm(faded);
+	const strengths = profile.interests.map((i) => {
+		const vector = faded(i, now);
+		return { vector, strength: norm(vector) };
+	});
+	const active = strengths
+		.filter((i) => i.strength >= ACTIVE_AT)
+		.sort((a, b) => b.strength - a.strength)
+		.slice(0, MAX_ACTIVE_QUERIES);
+	const total = active.reduce((sum, i) => sum + i.strength, 0);
 
-	return strength < MIN_STRENGTH ? null : faded.map((x) => x / strength);
+	if (total < MIN_STRENGTH) {
+		return null;
+	}
+
+	const hunch = strengths
+		.filter((i) => i.strength >= HUNCH_AT && i.strength < ACTIVE_AT)
+		.sort((a, b) => b.strength - a.strength)[0];
+	const hunchLimit = hunch ? Math.max(1, Math.round(budget * HUNCH_SHARE)) : 0;
+	const rest = budget - hunchLimit;
+	const floor = Math.min(MIN_SHARE, Math.floor(rest / active.length));
+	const shares = active.map((i) => (i.strength / total) * (rest - floor * active.length));
+	const limits = shares.map((x) => floor + Math.floor(x));
+	// Whole results left over go to the largest fractional parts.
+	let left = rest - limits.reduce((a, b) => a + b, 0);
+	const byRemainder = shares
+		.map((x, n) => ({ n, r: x - Math.floor(x) }))
+		.sort((a, b) => b.r - a.r);
+
+	for (const { n } of byRemainder) {
+		if (left-- > 0) {
+			limits[n]++;
+		}
+	}
+
+	const unit = (v: number[]) => v.map((x) => x / norm(v));
+
+	return [
+		...active.map((i, n) => ({ vector: unit(i.vector), limit: limits[n], active: true })),
+		...(hunch ? [{ vector: unit(hunch.vector), limit: hunchLimit, active: false }] : []),
+	];
 }

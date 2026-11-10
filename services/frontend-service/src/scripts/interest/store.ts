@@ -1,4 +1,4 @@
-import { isInterestProfile, type InterestProfile } from './profile';
+import { toProfile, type InterestProfile } from './profile';
 
 const DB_NAME = 'scroll-interest';
 const STORE = 'profiles';
@@ -33,7 +33,7 @@ async function run<T>(mode: IDBTransactionMode, send: (store: IDBObjectStore) =>
 export async function loadProfile(userID: string): Promise<InterestProfile | null> {
 	try {
 		const stored = await run('readonly', (store) => store.get(userID));
-		return isInterestProfile(stored) ? stored : (fallback.get(userID) ?? null);
+		return toProfile(stored) ?? fallback.get(userID) ?? null;
 	} catch {
 		return fallback.get(userID) ?? null;
 	}
