@@ -35,6 +35,8 @@ test.describe('vector integrity in enforce mode', () => {
 				/* eslint-enable @typescript-eslint/naming-convention */
 			},
 			stdio: 'ignore',
+			// Its own process group: npx and tsx start children that outlive a kill of the parent alone.
+			detached: true,
 		});
 
 		await expect
@@ -47,7 +49,11 @@ test.describe('vector integrity in enforce mode', () => {
 			.toBe(true);
 	});
 
-	test.afterAll(() => void service?.kill('SIGTERM'));
+	test.afterAll(() => {
+		if (service?.pid) {
+			process.kill(-service.pid, 'SIGTERM');
+		}
+	});
 
 	test('an honest vector is indexed, a forged one is not, and a replaced post loses its pointer', async ({
 		guestApi,
