@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
+import { Popup } from '../../../components/Popup';
 import { SettingsSection } from '../../../components/layout/SettingsSection';
 import { Button } from '../../../elements/Button';
 import { FormField } from '../../../elements/FormField';
 import { TextInput } from '../../../elements/TextInput';
+import { useCurrentUser } from '../../../providers/AuthContext';
 import { useToast } from '../../../providers/ToastContext';
 import { api, getApiError } from '../../../scripts/api';
+import { clearProfile } from '../../../scripts/interest/store';
 
 interface PasswordValues {
 	currentPassword: string;
@@ -14,10 +18,16 @@ interface PasswordValues {
 	repeatPassword: string;
 }
 
-/** The account itself: for now the password. Changing it ends the account's other sessions. */
+/** The account itself: the password (changing it ends the other sessions) and deleting it. */
 export default function AccountSettings() {
 	const { t } = useTranslation();
 	const { show } = useToast();
+	const navigate = useNavigate();
+	const { user, refresh } = useCurrentUser();
+	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+	const [deletePassword, setDeletePassword] = useState('');
+	const [isDeleting, setIsDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const {
 		register,
@@ -43,6 +53,43 @@ export default function AccountSettings() {
 						? t('auth.errors.tooManyAttempts')
 						: t('auth.errors.network'),
 			);
+		}
+	};
+
+	const closeDelete = () => {
+		setIsDeleteOpen(false);
+		setDeletePassword('');
+		setDeleteError(null);
+	};
+
+	const confirmDelete = async () => {
+		setIsDeleting(true);
+		setDeleteError(null);
+
+		try {
+			await api.auth.deleteAccount(deletePassword);
+
+			// The profile of interests is this person's and stays on this device only; it goes too.
+			if (user) {
+				await clearProfile(user.userID);
+			}
+
+			await refresh();
+			navigate('/', { replace: true });
+			show({ kind: 'success', message: t('settings.account.deleted') });
+		} catch (error) {
+			const { code } = getApiError(error);
+			setDeleteError(
+				code === 'wrongPassword'
+					? t('settings.account.wrongPassword')
+					: code === 'tooManyAttempts'
+						? t('auth.errors.tooManyAttempts')
+						: code === 'deleteFailed'
+							? t('settings.account.deleteFailed')
+							: t('auth.errors.network'),
+			);
+		} finally {
+			setIsDeleting(false);
 		}
 	};
 
@@ -110,6 +157,65 @@ export default function AccountSettings() {
 					{isSubmitting ? '...' : t('settings.account.change')}
 				</Button>
 			</form>
+
+			<div className='flex flex-col gap-2 px-4 py-4 max-w-sm border-t border-line'>
+				<div className='font-mono text-sm uppercase tracking-wide text-red-500'>
+					{t('settings.account.deleteTitle')}
+				</div>
+				<p className='text-sm text-muted'>{t('settings.account.deleteHint')}</p>
+				<div>
+					<Button
+						type='button'
+						onClick={() => setIsDeleteOpen(true)}
+					>
+						{t('settings.account.deleteButton')}
+					</Button>
+				</div>
+			</div>
+
+			<Popup
+				isOpen={isDeleteOpen}
+				onClose={closeDelete}
+				title={t('settings.account.deleteTitle')}
+				footer={
+					<>
+						<Button
+							type='button'
+							onClick={closeDelete}
+							disabled={isDeleting}
+						>
+							{t('common.cancel')}
+						</Button>
+						<Button
+							type='button'
+							onClick={() => void confirmDelete()}
+							disabled={isDeleting || deletePassword.length === 0}
+						>
+							{isDeleting ? '...' : t('settings.account.deleteConfirm')}
+						</Button>
+					</>
+				}
+			>
+				<div className='flex flex-col gap-2'>
+					<p className='text-sm'>{t('settings.account.deleteWarning')}</p>
+					<TextInput
+						type='password'
+						value={deletePassword}
+						onChange={(event) => setDeletePassword(event.target.value)}
+						autoComplete='current-password'
+					>
+						{t('settings.account.current')}
+					</TextInput>
+					{deleteError && (
+						<span
+							role='alert'
+							className='text-red-500 text-sm'
+						>
+							{deleteError}
+						</span>
+					)}
+				</div>
+			</Popup>
 		</SettingsSection>
 	);
 }

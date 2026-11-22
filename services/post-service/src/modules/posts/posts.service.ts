@@ -8,6 +8,7 @@ import {
 	type SearchTag,
 } from '@the-scroll/types';
 import type { Notifier, PostNotification } from '../../lib/notifier';
+import type { VectorClient } from '../../lib/vectors';
 import { prisma } from '../../lib/prisma';
 import { Prisma } from '../../../prisma/generated/prisma/client';
 import type { ParsedSearch } from './search';
@@ -727,4 +728,41 @@ export async function getPostsByAuthor(
 	return pageOf(rows, limit, (page) =>
 		decoratePosts(page, { withAuthors: false, userServiceUrl, viewerID }),
 	);
+}
+
+const REMOVAL_BATCH = 50;
+
+/**
+ * Everything an account leaves in this service when it is deleted: its live posts are soft
+ * deleted the way the author's own delete does it (text and files cleared, files released, vector
+ * removed), and its likes, views and @mention links go. Safe to run again after a failure: what is
+ * already done is skipped. Replies of others stay under the "deleted" placeholders.
+ */
+export async function removeAuthorData(
+	authorID: string,
+	media: MediaUsageClient,
+	vectors: VectorClient,
+) {
+	for (;;) {
+		const batch = await prisma.post.findMany({
+			where: { authorID, deletedAt: null },
+			select: { postID: true },
+			take: REMOVAL_BATCH,
+		});
+
+		if (batch.length === 0) {
+			break;
+		}
+
+		for (const { postID } of batch) {
+			await deletePost(postID, authorID, media);
+			await vectors.remove(postID);
+		}
+	}
+
+	await prisma.$transaction([
+		prisma.postLike.deleteMany({ where: { userID: authorID } }),
+		prisma.postView.deleteMany({ where: { userID: authorID } }),
+		prisma.postMention.deleteMany({ where: { userID: authorID } }),
+	]);
 }

@@ -303,6 +303,11 @@ export interface Types {
 				req: { token: string; password: string };
 				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
 			};
+			/** Irreversible: asks for the password again. */
+			deleteAccount: {
+				req: { password: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
 			changePassword: {
 				req: { currentPassword: string; newPassword: string };
 				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };

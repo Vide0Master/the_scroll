@@ -19,6 +19,11 @@ export async function buildApp() {
 		logger: true,
 	});
 
+	const media = createMediaUsageClient({
+		url: config.internalMediaServiceUrl,
+		token: config.internalApiToken,
+	});
+
 	await fastify.register(corsPlugin);
 	await fastify.register(cookiePlugin);
 	await fastify.register(authPlugin);
@@ -26,18 +31,12 @@ export async function buildApp() {
 	await fastify.register(authRoutes, { prefix: '/auth' });
 	await fastify.register(adminRoutes, { prefix: '/users/admin' });
 	await fastify.register(usersRoutes, { prefix: '/users' });
-	await fastify.register(accountRoutes, { prefix: '/users' });
+	await fastify.register(accountRoutes, { prefix: '/users', media });
 	await fastify.register(followsRoutes, { prefix: '/users' });
 	await fastify.register(notificationsRoutes, { prefix: '/notifications' });
 	await fastify.register(internalRoutes, { prefix: '/internal' });
 	await fastify.register(settingsRoutes, { prefix: '/users' });
-	await fastify.register(profileRoutes, {
-		prefix: '/users',
-		media: createMediaUsageClient({
-			url: config.internalMediaServiceUrl,
-			token: config.internalApiToken,
-		}),
-	});
+	await fastify.register(profileRoutes, { prefix: '/users', media });
 
 	return fastify;
 }

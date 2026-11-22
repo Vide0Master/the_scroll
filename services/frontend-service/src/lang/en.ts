@@ -92,6 +92,7 @@ export const en = {
 	},
 	common: {
 		retry: 'Retry',
+		cancel: 'Cancel',
 	},
 	toast: {
 		region: 'Notices',
@@ -291,6 +292,14 @@ export const en = {
 			change: 'Change password',
 			changed: 'Password changed',
 			wrongPassword: 'The current password is wrong',
+			deleteTitle: 'Delete account',
+			deleteHint: 'Removes the account for good: its posts, likes, follows and settings.',
+			deleteButton: 'Delete my account',
+			deleteWarning:
+				'This cannot be undone. Your posts become deleted placeholders, your name and email are freed, and the interests kept in this browser are erased. Enter your password to confirm.',
+			deleteConfirm: 'Delete forever',
+			deleted: 'Your account was deleted',
+			deleteFailed: 'Could not delete the account right now. Nothing was lost; try again.',
 		},
 		notifyToasts: 'Pop-ups for new activity',
 		notifyToastsHint:

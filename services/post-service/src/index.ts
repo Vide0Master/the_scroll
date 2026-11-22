@@ -5,6 +5,7 @@ import { createNotifier } from './lib/notifier';
 import { createVectorClient } from './lib/vectors';
 import { validateUserSessionViaService } from './lib/authValidator';
 import { postsRoutes } from './modules/posts/posts.routes';
+import { internalRoutes } from './modules/internal/internal.routes';
 
 const port = Number(process.env.PORT_POSTS_SERVICE) || 3002;
 const cookieSecret = process.env.USER_SERVICE_COOKIE_SECRET;
@@ -36,6 +37,16 @@ const service = await createMicroservice({
 		return validateUserSessionViaService(sessionID, userServiceUrl);
 	},
 	routes: [
+		{
+			prefix: '/internal',
+			plugin: async (instance) => {
+				await instance.register(internalRoutes, {
+					token: process.env.INTERNAL_API_TOKEN,
+					media,
+					vectors,
+				});
+			},
+		},
 		{
 			prefix: '/posts',
 			plugin: async (instance) => {

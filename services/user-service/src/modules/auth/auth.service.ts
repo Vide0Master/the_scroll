@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { hash, compareToHash } from '../../lib/bcrypt';
+import type { MediaUsageClient } from '@the-scroll/backend-core';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../../lib/mailer';
+import { removeAuthorPosts } from '../../lib/posts';
 import { config } from '../../config/env';
 import { MailStatus } from '../../../prisma/generated/prisma/client';
 
@@ -356,6 +358,41 @@ export async function changePassword(
 		prisma.user.update({ where: { userID }, data: { password: passwordHash } }),
 		prisma.session.deleteMany({ where: { userID, sessionID: { not: keepSessionID } } }),
 	]);
+
+	return 'ok';
+}
+
+/**
+ * Deletes the account for good after the password was confirmed. post-service goes first (its
+ * posts become "deleted" placeholders, files and vectors are released); if it fails nothing here
+ * has changed and the call can simply be repeated. Follows, notifications, settings and reset
+ * links go with the row, the sessions are removed in the same step, and the name and email are
+ * free again. The avatar and banner are released inside the transaction like a profile edit does.
+ */
+export async function deleteAccount(
+	userID: string,
+	passwordPlain: string,
+	media: MediaUsageClient,
+): Promise<'ok' | 'wrongPassword'> {
+	const user = await prisma.user.findUnique({ where: { userID } });
+
+	if (!user || !(await compareToHash(passwordPlain, user.password))) {
+		return 'wrongPassword';
+	}
+
+	await removeAuthorPosts(userID);
+
+	await prisma.$transaction(async (tx) => {
+		await tx.session.deleteMany({ where: { userID } });
+		await tx.user.delete({ where: { userID } });
+		await media.sync({
+			ownerID: userID,
+			usages: [
+				{ kind: 'avatar', refID: userID, urls: [] },
+				{ kind: 'banner', refID: userID, urls: [] },
+			],
+		});
+	});
 
 	return 'ok';
 }

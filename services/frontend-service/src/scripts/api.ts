@@ -106,6 +106,13 @@ export const api = {
 			);
 			return response.data;
 		},
+		deleteAccount: async (password: string) => {
+			const response = await apiClient.delete<Types['api']['auth']['deleteAccount']['res']>(
+				'/users/me',
+				{ data: { password } },
+			);
+			return response.data;
+		},
 		logout: async () => {
 			const response =
 				await apiClient.post<Types['api']['auth']['logout']['res']>('/auth/logout');

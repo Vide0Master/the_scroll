@@ -26,6 +26,9 @@ export const config = {
 	cookieSecret,
 	isProd,
 	internalMediaServiceUrl: process.env.INTERNAL_MEDIA_SERVICE_URL,
+	internalPostServiceUrl:
+		process.env.INTERNAL_POST_SERVICE_URL ||
+		`http://127.0.0.1:${process.env.PORT_POSTS_SERVICE || 3002}`,
 	internalApiToken: process.env.INTERNAL_API_TOKEN,
 	// Per 15 minutes. Failed attempts on one login name; all sign-in and registration calls from one IP.
 	authNameAttempts: number('AUTH_NAME_ATTEMPTS', 10),

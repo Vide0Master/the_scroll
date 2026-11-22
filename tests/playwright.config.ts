@@ -27,7 +27,14 @@ const areas = [
 	{ name: 'health', files: 'api/health.spec.ts' },
 	{
 		name: 'auth',
-		files: ['api/auth.spec.ts', 'e2e/auth.spec.ts', 'api/password.spec.ts', 'e2e/password.spec.ts'],
+		files: [
+			'api/auth.spec.ts',
+			'e2e/auth.spec.ts',
+			'api/password.spec.ts',
+			'e2e/password.spec.ts',
+			'api/account-delete.spec.ts',
+			'e2e/account-delete.spec.ts',
+		],
 	},
 	{ name: 'navigation', files: 'e2e/navigation.spec.ts' },
 	{ name: 'users', files: ['api/users.spec.ts', 'e2e/profile.spec.ts'] },
