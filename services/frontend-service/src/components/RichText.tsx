@@ -6,6 +6,8 @@ export interface RichTextProps {
 	text: string;
 	/** Usernames that are real accounts (from the server); other @names stay plain text. */
 	mentions: string[];
+	/** Written name -> current name of accounts renamed since the post was saved. */
+	renames?: Record<string, string>;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface RichTextProps {
  * pointer events (`pointer-events-auto`) because the card around them lets clicks fall through
  * to its whole-card link.
  */
-export function RichText({ text, mentions }: RichTextProps) {
+export function RichText({ text, mentions, renames }: RichTextProps) {
 	return (
 		<>
 			{splitTextEntities(text).map((segment, index) => {
@@ -33,7 +35,7 @@ export function RichText({ text, mentions }: RichTextProps) {
 					return (
 						<Link
 							key={index}
-							to={profilePath(segment.value)}
+							to={profilePath(renames?.[segment.value] ?? segment.value)}
 							className='pointer-events-auto font-semibold text-accent hover:underline'
 						>
 							@{segment.value}

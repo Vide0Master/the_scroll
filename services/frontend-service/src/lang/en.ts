@@ -21,6 +21,12 @@ export const en = {
 			button: 'Send the link',
 			sent: 'If an account has this email, a link to choose a new password is on its way.',
 		},
+		email: {
+			working: 'Confirming the new email...',
+			done: 'The email is changed.',
+			invalid: 'This link is invalid, was already used or has expired.',
+			home: 'To the feed',
+		},
 		reset: {
 			tab: 'New password',
 			password: 'New password',
@@ -374,6 +380,22 @@ export const en = {
 			deleteConfirm: 'Delete forever',
 			deleted: 'Your account was deleted',
 			deleteFailed: 'Could not delete the account right now. Nothing was lost; try again.',
+			nameTitle: 'Username',
+			nameHint:
+				'The @name others use to mention you. Allowed once a month. Old mentions keep pointing at you; the old name becomes free for anyone.',
+			newName: 'New username',
+			nameChanged: 'Username changed',
+			emailTitle: 'Email',
+			emailHint:
+				'We send a link to the new address; the email changes when you open it. Allowed once a month.',
+			emailHidden: 'shown only to you in your mailbox',
+			newEmail: 'New email',
+			emailSent: 'Check the new mailbox for the confirmation link',
+			now: 'Now',
+			save: 'Save',
+			taken: 'That one is already in use',
+			same: 'That is already yours',
+			tooSoon: 'This can be changed once a month. Next time: {{date}}',
 		},
 		notifyToasts: 'Pop-ups for new activity',
 		notifyToastsHint:

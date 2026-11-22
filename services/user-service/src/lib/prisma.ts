@@ -11,6 +11,12 @@ export const prisma = createDatabaseClient(
 		redisUrl: redisUrlFromEnv(),
 		// Single-use email tokens and send counters, and the notification list and its unread
 		// count, must always be read from Postgres.
-		excludeModels: ['PendingRegistration', 'Notification', 'Message', 'Conversation'],
+		excludeModels: [
+			'EmailChange',
+			'PendingRegistration',
+			'Notification',
+			'Message',
+			'Conversation',
+		],
 	},
 );

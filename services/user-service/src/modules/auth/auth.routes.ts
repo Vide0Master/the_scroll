@@ -14,6 +14,7 @@ import {
 	createSession,
 	deleteSession,
 	requestPasswordReset,
+	confirmEmailChange,
 	resetPassword,
 } from './auth.service';
 import {
@@ -343,6 +344,22 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 		}
 
 		if (!(await resetPassword(parsed.data.token, parsed.data.password))) {
+			return reply
+				.code(410)
+				.send(failResponse('invalidToken', 'The link is invalid, used or has expired.'));
+		}
+
+		return reply.code(200).send(okResponse());
+	});
+
+	fastify.post('/email/confirm', { preHandler: limitByIp }, async (request, reply) => {
+		const parsed = verifySchema.safeParse(request.body);
+
+		if (!parsed.success) {
+			return reply.code(400).send(failResponse('malformed', 'Request is missing a token.'));
+		}
+
+		if (!(await confirmEmailChange(parsed.data.token))) {
 			return reply
 				.code(410)
 				.send(failResponse('invalidToken', 'The link is invalid, used or has expired.'));

@@ -4,6 +4,7 @@ import Register from './layouts/auth/Register';
 import Login from './layouts/auth/Login';
 import Verify from './layouts/auth/Verify';
 import Forgot from './layouts/auth/Forgot';
+import ConfirmEmail from './layouts/auth/ConfirmEmail';
 import Reset from './layouts/auth/Reset';
 import MainLayout from './layouts/main/MainLayout';
 import NotFound from './layouts/NotFound';
@@ -92,6 +93,7 @@ export const router = createBrowserRouter([
 			{ path: 'verify', element: <Verify /> },
 			{ path: 'forgot', element: <Forgot /> },
 			{ path: 'reset', element: <Reset /> },
+			{ path: 'email', element: <ConfirmEmail /> },
 		],
 	},
 	{ path: '/bench', element: <Bench /> },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import { ChangeIdentityForm } from '../../../components/settings/ChangeIdentityForm';
 import { Popup } from '../../../components/Popup';
 import { SettingsSection } from '../../../components/layout/SettingsSection';
 import { Button } from '../../../elements/Button';
@@ -157,6 +158,32 @@ export default function AccountSettings() {
 					{isSubmitting ? '...' : t('settings.account.change')}
 				</Button>
 			</form>
+
+			<ChangeIdentityForm
+				title={t('settings.account.nameTitle')}
+				hint={t('settings.account.nameHint')}
+				label={t('settings.account.newName')}
+				current={user ? `@${user.userName}` : ''}
+				isValid={(value) => value.length >= 3 && value.length <= 32}
+				submit={async (userName, password) => {
+					await api.auth.changeUserName({ userName, password });
+					await refresh();
+				}}
+				doneMessage={t('settings.account.nameChanged')}
+			/>
+
+			<ChangeIdentityForm
+				title={t('settings.account.emailTitle')}
+				hint={t('settings.account.emailHint')}
+				label={t('settings.account.newEmail')}
+				current={t('settings.account.emailHidden')}
+				type='email'
+				isValid={(value) => /^\S+@\S+\.\S+$/.test(value)}
+				submit={async (email, password) => {
+					await api.auth.changeEmail({ email, password });
+				}}
+				doneMessage={t('settings.account.emailSent')}
+			/>
 
 			<div className='flex flex-col gap-2 px-4 py-4 max-w-sm border-t border-line'>
 				<div className='font-mono text-sm uppercase tracking-wide text-red-500'>

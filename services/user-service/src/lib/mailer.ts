@@ -115,3 +115,17 @@ export function sendPasswordResetEmail(to: string, url: string): Promise<MailRes
 		devLabel: 'password reset link',
 	});
 }
+
+export function sendEmailChangeEmail(to: string, url: string): Promise<MailResult> {
+	return sendLinkMail({
+		to,
+		url,
+		subject: 'Confirm your new email - The Scroll',
+		title: 'Confirm your new email',
+		intro: 'Press the button to use this address for your The Scroll account. The link works once and for one hour.',
+		button: 'Confirm new email',
+		text: 'Confirm your new email:',
+		ignore: 'If you did not ask for this, ignore this email: nothing changes.',
+		devLabel: 'email change link',
+	});
+}

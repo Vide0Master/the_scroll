@@ -65,6 +65,7 @@ export function PostBody({ post, isOpened }: PostBodyProps) {
 							<RichText
 								text={content}
 								mentions={post.mentions}
+								renames={post.mentionRenames}
 							/>
 						</p>
 						{isLong && !isOpened && (

@@ -146,6 +146,8 @@ export interface FeedPost {
 	replyCount: number;
 	/** Usernames mentioned in `content` that belong to real accounts; only these become links. */
 	mentions: string[];
+	/** Written name -> current name, only for mentioned accounts renamed since the post was saved. */
+	mentionRenames: Record<string, string>;
 	/** Topic distribution the author's device computed; empty when the post has none. */
 	topics: PostTopic[];
 	likeCount: number;
@@ -221,6 +223,9 @@ export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST
 
 /** Longest direct message, in characters. */
 export const MESSAGE_MAX_LENGTH = 2000;
+
+/** An account may change its name, and its email, once per this many days. */
+export const NAME_CHANGE_INTERVAL_DAYS = 30;
 
 /** One direct message; `isRead` is whether the other person opened it. */
 export interface DirectMessage {
@@ -355,6 +360,18 @@ export interface Types {
 			changePassword: {
 				req: { currentPassword: string; newPassword: string };
 				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			changeUserName: {
+				req: { userName: string; password: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			changeEmail: {
+				req: { email: string; password: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			confirmEmail: {
+				req: { token: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
 			user: {
 				req: { userName: string };

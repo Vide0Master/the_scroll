@@ -287,7 +287,7 @@ async function decoratePosts(
 			: [],
 		prisma.postMention.findMany({
 			where: { postID: { in: posts.map((post) => post.postID) } },
-			select: { postID: true, userName: true },
+			select: { postID: true, userID: true, userName: true },
 		}),
 		prisma.postLike.groupBy({
 			by: ['postID'],
@@ -334,9 +334,27 @@ async function decoratePosts(
 	const repostedByViewer = new Set(myReposts.map((row) => row.postID));
 	const bookmarkedByViewer = new Set(myBookmarks.map((row) => row.postID));
 
+	// The name saved with a mention is the one written in the text; the account may have been
+	// renamed (or deleted) since, so the link goes to the current name, found by id.
+	const mentioned = await resolveAuthors(
+		[...new Set(mentionRows.map((row) => row.userID))],
+		options.userServiceUrl,
+	);
 	const mentionsByPost = new Map<string, string[]>();
-	for (const { postID, userName } of mentionRows) {
+	const mentionNowByPost = new Map<string, Record<string, string>>();
+	for (const { postID, userID, userName } of mentionRows) {
+		const current = mentioned.get(userID)?.userName;
+
+		// user-service answered but no longer knows this account: leave the @name as plain text.
+		if (mentioned.size > 0 && !current) {
+			continue;
+		}
+
 		mentionsByPost.set(postID, [...(mentionsByPost.get(postID) ?? []), userName]);
+
+		if (current && current !== userName) {
+			mentionNowByPost.set(postID, { ...mentionNowByPost.get(postID), [userName]: current });
+		}
 	}
 
 	const replyCounts = new Map(counts.map((row) => [row.parentPostID, row._count._all]));
@@ -374,6 +392,7 @@ async function decoratePosts(
 			author: options.withAuthors && !isDeleted ? authors.get(post.authorID) || null : null,
 			replyCount: replyCounts.get(post.postID) ?? 0,
 			mentions: mentionsByPost.get(post.postID) ?? [],
+			mentionRenames: mentionNowByPost.get(post.postID) ?? {},
 			topics: isDeleted ? [] : ((post.topics as PostTopic[] | null) ?? []),
 			likeCount: isDeleted ? 0 : (likeCounts.get(post.postID) ?? 0),
 			likedByMe: !isDeleted && likedByViewer.has(post.postID),

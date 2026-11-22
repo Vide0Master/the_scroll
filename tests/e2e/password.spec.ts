@@ -70,13 +70,13 @@ test.describe('change password in settings', () => {
 		await page.goto('/settings/account');
 		const newPassword = `changed-${randomUUID()}`;
 
-		await page.getByPlaceholder('Current password').fill('not-my-password');
+		await page.getByPlaceholder('Current password').first().fill('not-my-password');
 		await page.getByPlaceholder('New password').fill(newPassword);
 		await page.getByPlaceholder('Repeat password').fill(newPassword);
 		await page.getByRole('button', { name: 'Change password' }).click();
 		await expect(page.getByText('The current password is wrong')).toBeVisible();
 
-		await page.getByPlaceholder('Current password').fill(otherAccount.password);
+		await page.getByPlaceholder('Current password').first().fill(otherAccount.password);
 		await page.getByRole('button', { name: 'Change password' }).click();
 		await expect(page.getByText('Password changed')).toBeVisible();
 	});

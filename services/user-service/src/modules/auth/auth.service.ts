@@ -2,9 +2,14 @@ import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { hash, compareToHash } from '../../lib/bcrypt';
 import type { MediaUsageClient } from '@the-scroll/backend-core';
-import { sendPasswordResetEmail, sendVerificationEmail } from '../../lib/mailer';
+import {
+	sendEmailChangeEmail,
+	sendPasswordResetEmail,
+	sendVerificationEmail,
+} from '../../lib/mailer';
 import { removeAuthorPosts } from '../../lib/posts';
 import { config } from '../../config/env';
+import { NAME_CHANGE_INTERVAL_DAYS } from '@the-scroll/types';
 import { MailStatus } from '../../../prisma/generated/prisma/client';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -395,4 +400,166 @@ export async function deleteAccount(
 	});
 
 	return 'ok';
+}
+
+const EMAIL_CHANGE_TTL_MS = 60 * 60 * 1000;
+const CHANGE_INTERVAL_MS = NAME_CHANGE_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+
+/** Seconds until `changedAt` + the monthly interval, or 0 when a change is allowed now. */
+function secondsUntilChange(changedAt: Date | null) {
+	if (!changedAt) {
+		return 0;
+	}
+
+	const remaining = changedAt.getTime() + CHANGE_INTERVAL_MS - Date.now();
+	return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+}
+
+export type ChangeResult =
+	| { result: 'ok' }
+	| { result: 'wrongPassword' | 'taken' | 'same' | 'blocked' }
+	| { result: 'tooSoon'; retryAfter: number };
+
+/**
+ * Renames the account, at most once a month. The old name is free for anyone afterwards, so posts
+ * keep pointing at the account by id (post-service resolves mentions through `/users/by-ids`).
+ */
+export async function changeUserName(
+	userID: string,
+	userName: string,
+	passwordPlain: string,
+): Promise<ChangeResult> {
+	const user = await prisma.user.findUnique({ where: { userID } });
+
+	if (!user || !(await compareToHash(passwordPlain, user.password))) {
+		return { result: 'wrongPassword' };
+	}
+
+	if (user.userName === userName) {
+		return { result: 'same' };
+	}
+
+	const retryAfter = secondsUntilChange(user.userNameChangedAt);
+
+	if (retryAfter > 0) {
+		return { result: 'tooSoon', retryAfter };
+	}
+
+	return prisma.$transaction(async (tx) => {
+		const [userByName, pendingByName] = await Promise.all([
+			tx.user.findFirst({ where: { userName } }),
+			tx.pendingRegistration.findFirst({
+				where: {
+					userName,
+					expiresAt: { gt: new Date() },
+					mailStatus: { not: MailStatus.CONFIRMED },
+				},
+			}),
+		]);
+
+		if (userByName || pendingByName) {
+			return { result: 'taken' as const };
+		}
+
+		await tx.user.update({
+			where: { userID },
+			data: { userName, userNameChangedAt: new Date() },
+		});
+		return { result: 'ok' as const };
+	});
+}
+
+/**
+ * Mails a confirmation link to the NEW address; the account keeps the old one until it is opened.
+ * The monthly limit is checked here and again when the link is used.
+ */
+export async function requestEmailChange(
+	userID: string,
+	newEmail: string,
+	passwordPlain: string,
+): Promise<ChangeResult> {
+	const user = await prisma.user.findUnique({ where: { userID } });
+
+	if (!user || !(await compareToHash(passwordPlain, user.password))) {
+		return { result: 'wrongPassword' };
+	}
+
+	if (normalizeEmail(user.email) === normalizeEmail(newEmail)) {
+		return { result: 'same' };
+	}
+
+	const retryAfter = secondsUntilChange(user.emailChangedAt);
+
+	if (retryAfter > 0) {
+		return { result: 'tooSoon', retryAfter };
+	}
+
+	const availability = await checkAvailability(newEmail);
+
+	if (availability.emailBlocked) {
+		return { result: 'blocked' };
+	}
+
+	if (!availability.emailAvailable) {
+		return { result: 'taken' };
+	}
+
+	const token = generateToken();
+
+	await prisma.$transaction([
+		prisma.emailChange.deleteMany({ where: { userID } }),
+		prisma.emailChange.create({
+			data: {
+				userID,
+				newEmail,
+				tokenHash: hashToken(token),
+				expiresAt: new Date(Date.now() + EMAIL_CHANGE_TTL_MS),
+			},
+		}),
+	]);
+
+	const url = `${config.appPublicUrl}/auth/email?token=${encodeURIComponent(token)}`;
+	const mail = await sendEmailChangeEmail(newEmail, url);
+
+	if (!mail.ok) {
+		await prisma.emailChange.deleteMany({ where: { userID } });
+		throw new Error(mail.error ?? 'Email was not sent.');
+	}
+
+	return { result: 'ok' };
+}
+
+/** Applies a pending change behind a valid link. False for an unknown, used or expired link, or when the address was taken meanwhile. */
+export async function confirmEmailChange(token: string): Promise<boolean> {
+	return prisma.$transaction(async (tx) => {
+		const change = await tx.emailChange.findUnique({ where: { tokenHash: hashToken(token) } });
+
+		if (!change || change.expiresAt < new Date()) {
+			return false;
+		}
+
+		const user = await tx.user.findUnique({ where: { userID: change.userID } });
+
+		const stillFree =
+			user &&
+			!user.bannedAt &&
+			secondsUntilChange(user.emailChangedAt) === 0 &&
+			!(await tx.user.findFirst({ where: { email: change.newEmail } })) &&
+			!(await tx.blockedEmail.findUnique({
+				where: { email: normalizeEmail(change.newEmail) },
+			}));
+
+		await tx.emailChange.delete({ where: { id: change.id } });
+
+		if (!stillFree) {
+			return false;
+		}
+
+		await tx.user.update({
+			where: { userID: change.userID },
+			data: { email: change.newEmail, emailChangedAt: new Date() },
+		});
+
+		return true;
+	});
 }

@@ -38,8 +38,13 @@ model User {
 
     createdAt DateTime @default(now())
 
+    // When the name / email was last changed by the person, for the once-a-month limit.
+    userNameChangedAt DateTime?
+    emailChangedAt    DateTime?
+
     sessions       Session[]
     passwordResets PasswordReset[]
+    emailChange    EmailChange?
 
     blocking Block[] @relation("Blocker")
     blockedBy Block[] @relation("Blocked")
@@ -66,6 +71,18 @@ model Session {
     expiresAt DateTime?
 }
 
+
+// A pending change of email: the link goes to the NEW address and the old one stays in use until
+// it is opened. Only the token hash is stored; one row per account, a new request replaces it.
+model EmailChange {
+    id        String   @id @default(uuid())
+    userID    String   @unique
+    user      User     @relation(fields: [userID], references: [userID], onDelete: Cascade)
+    newEmail  String
+    tokenHash String   @unique
+    expiresAt DateTime
+    createdAt DateTime @default(now())
+}
 
 // A link for choosing a new password. Only the hash of the token is stored; a link works once and
 // for an hour, and asking again replaces the earlier one.

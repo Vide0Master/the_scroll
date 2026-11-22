@@ -106,6 +106,27 @@ export const api = {
 			);
 			return response.data;
 		},
+		changeUserName: async (data: Types['api']['auth']['changeUserName']['req']) => {
+			const response = await apiClient.put<Types['api']['auth']['changeUserName']['res']>(
+				'/users/me/username',
+				data,
+			);
+			return response.data;
+		},
+		changeEmail: async (data: Types['api']['auth']['changeEmail']['req']) => {
+			const response = await apiClient.post<Types['api']['auth']['changeEmail']['res']>(
+				'/users/me/email',
+				data,
+			);
+			return response.data;
+		},
+		confirmEmail: async (data: Types['api']['auth']['confirmEmail']['req']) => {
+			const response = await apiClient.post<Types['api']['auth']['confirmEmail']['res']>(
+				'/auth/email/confirm',
+				data,
+			);
+			return response.data;
+		},
 		deleteAccount: async (password: string) => {
 			const response = await apiClient.delete<Types['api']['auth']['deleteAccount']['res']>(
 				'/users/me',
