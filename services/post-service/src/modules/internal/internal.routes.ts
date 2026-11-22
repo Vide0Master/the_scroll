@@ -20,6 +20,7 @@ export const internalRoutes: FastifyPluginAsync<InternalRoutesOptions> = async (
 	options,
 ) => {
 	/** An account was deleted: its posts become "deleted" placeholders and its traces go. */
+	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.delete<{ Params: { userID: string } }>(
 		'/users/:userID',
 		{ preHandler: requireInternalToken(options.token) },

@@ -95,6 +95,7 @@ export const en = {
 		cancel: 'Cancel',
 	},
 	toast: {
+		reported: 'Report sent. Thank you',
 		region: 'Notices',
 		close: 'Dismiss',
 		posted: 'Posted',
@@ -145,7 +146,19 @@ export const en = {
 	admin: {
 		title: 'Admin panel',
 		forbidden: 'This section is for moderators and admins.',
-		tabs: { users: 'Accounts', banned: 'Blocked', posts: 'Posts', metrics: 'Metrics' },
+		tabs: {
+			users: 'Accounts',
+			banned: 'Blocked',
+			reports: 'Reports',
+			posts: 'Posts',
+			metrics: 'Metrics',
+		},
+		reports: {
+			empty: 'No open reports.',
+			count: '{{count}} reports',
+			dismiss: 'Keep the post, close reports',
+			dismissFailed: 'Could not close the reports. Try again.',
+		},
 		metrics: {
 			loadError: 'Could not load the metrics. Try again later.',
 			accounts: 'Accounts',
@@ -218,6 +231,22 @@ export const en = {
 		deleted: 'This post was deleted by its author.',
 		removed: 'This post was removed by a moderator.',
 		remove: 'Remove',
+		report: 'report',
+		reportTitle: 'Report this post',
+		reportHint:
+			'Moderators will look at it. Whoever wrote the post will not know who reported it.',
+		reportReasons: {
+			spam: 'Spam or advertising',
+			abuse: 'Abuse or hate',
+			harassment: 'Harassment or threats',
+			illegal: 'Illegal content',
+			other: 'Something else',
+		},
+		reportNote: 'Anything the moderators should know (optional)',
+		reportSend: 'Send report',
+		reportTooMany: 'You have sent many reports lately. Try again later.',
+		reportGone: 'This post is no longer there.',
+		reportError: 'Could not send the report. Try again.',
 		removeTitle: 'Remove this post?',
 		removeHint: 'It will show as removed by a moderator. This cannot be undone.',
 		removeReason: 'Reason (optional, kept for the record)',

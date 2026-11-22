@@ -21,6 +21,7 @@ import {
 	AdminBanned,
 	AdminMetricsPage,
 	AdminPostsPage,
+	AdminReportsPage,
 	AdminUsersPage,
 } from './layouts/main/admin/AdminSections';
 import Notifications from './layouts/main/notifications/Notifications';
@@ -56,6 +57,7 @@ export const router = createBrowserRouter([
 					{ index: true, element: <AdminMenu /> },
 					{ path: 'users', element: <AdminUsersPage /> },
 					{ path: 'banned', element: <AdminBanned /> },
+					{ path: 'reports', element: <AdminReportsPage /> },
 					{ path: 'posts', element: <AdminPostsPage /> },
 					{ path: 'metrics', element: <AdminMetricsPage /> },
 				],

@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ReportedPost } from '@the-scroll/types';
+import { Button } from '../../elements/Button';
+import { api } from '../../scripts/api';
+import { PostCard } from '../PostCard';
+
+/** Posts with open reports, the most reported first; the card's [remove] or [dismiss] closes them. */
+export function AdminReports() {
+	const { t } = useTranslation();
+	const [reports, setReports] = useState<ReportedPost[] | null>(null);
+	const [hasError, setHasError] = useState(false);
+	const [failedID, setFailedID] = useState<string | null>(null);
+
+	useEffect(() => {
+		let isActive = true;
+
+		api.posts
+			.reports()
+			.then((response) => isActive && setReports(response.reports ?? []))
+			.catch(() => isActive && setHasError(true));
+
+		return () => {
+			isActive = false;
+		};
+	}, []);
+
+	const drop = (postID: string) =>
+		setReports((current) => current?.filter((entry) => entry.post.postID !== postID) ?? null);
+
+	const dismiss = async (postID: string) => {
+		setFailedID(null);
+
+		try {
+			await api.posts.dismissReports(postID);
+			drop(postID);
+		} catch {
+			setFailedID(postID);
+		}
+	};
+
+	if (hasError) {
+		return <div className='p-4 text-sm text-red-500'>{t('admin.loadError')}</div>;
+	}
+
+	if (reports?.length === 0) {
+		return <div className='p-8 text-center text-sm text-muted'>{t('admin.reports.empty')}</div>;
+	}
+
+	return (
+		<>
+			{reports?.map(({ post, count, reasons, notes }) => (
+				<div
+					key={post.postID}
+					className='border-b border-line'
+				>
+					<div className='px-4 pt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wide text-red-500'>
+						<span>{t('admin.reports.count', { count })}</span>
+						<span className='text-muted normal-case'>
+							{Object.entries(reasons)
+								.map(([reason, n]) => `${t(`post.reportReasons.${reason}`)} ${n}`)
+								.join(', ')}
+						</span>
+					</div>
+					{notes.length > 0 && (
+						<ul className='px-4 pt-1 text-xs text-muted list-none'>
+							{notes.map((note, index) => (
+								<li key={index}>“{note}”</li>
+							))}
+						</ul>
+					)}
+					<PostCard
+						post={post}
+						onChange={(changed) => changed.isDeleted && drop(post.postID)}
+					/>
+					<div className='px-4 pb-3 flex items-center gap-3'>
+						<Button
+							type='button'
+							onClick={() => void dismiss(post.postID)}
+						>
+							{t('admin.reports.dismiss')}
+						</Button>
+						{failedID === post.postID && (
+							<span
+								role='alert'
+								className='text-red-500 text-sm'
+							>
+								{t('admin.reports.dismissFailed')}
+							</span>
+						)}
+					</div>
+				</div>
+			))}
+		</>
+	);
+}

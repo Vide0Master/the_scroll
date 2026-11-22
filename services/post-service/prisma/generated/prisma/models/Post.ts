@@ -231,6 +231,7 @@ export type PostWhereInput = {
   mentions?: Prisma.PostMentionListRelationFilter
   likes?: Prisma.PostLikeListRelationFilter
   views?: Prisma.PostViewListRelationFilter
+  reports?: Prisma.ReportListRelationFilter
 }
 
 export type PostOrderByWithRelationInput = {
@@ -252,6 +253,7 @@ export type PostOrderByWithRelationInput = {
   mentions?: Prisma.PostMentionOrderByRelationAggregateInput
   likes?: Prisma.PostLikeOrderByRelationAggregateInput
   views?: Prisma.PostViewOrderByRelationAggregateInput
+  reports?: Prisma.ReportOrderByRelationAggregateInput
 }
 
 export type PostWhereUniqueInput = Prisma.AtLeast<{
@@ -276,6 +278,7 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   mentions?: Prisma.PostMentionListRelationFilter
   likes?: Prisma.PostLikeListRelationFilter
   views?: Prisma.PostViewListRelationFilter
+  reports?: Prisma.ReportListRelationFilter
 }, "postID">
 
 export type PostOrderByWithAggregationInput = {
@@ -332,6 +335,7 @@ export type PostCreateInput = {
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateInput = {
@@ -352,6 +356,7 @@ export type PostUncheckedCreateInput = {
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostUpdateInput = {
@@ -372,6 +377,7 @@ export type PostUpdateInput = {
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateInput = {
@@ -392,6 +398,7 @@ export type PostUncheckedUpdateInput = {
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateManyInput = {
@@ -653,6 +660,20 @@ export type PostUpdateOneRequiredWithoutViewsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutViewsInput, Prisma.PostUpdateWithoutViewsInput>, Prisma.PostUncheckedUpdateWithoutViewsInput>
 }
 
+export type PostCreateNestedOneWithoutReportsInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutReportsInput, Prisma.PostUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutReportsInput
+  connect?: Prisma.PostWhereUniqueInput
+}
+
+export type PostUpdateOneRequiredWithoutReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.PostCreateWithoutReportsInput, Prisma.PostUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.PostCreateOrConnectWithoutReportsInput
+  upsert?: Prisma.PostUpsertWithoutReportsInput
+  connect?: Prisma.PostWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PostUpdateToOneWithWhereWithoutReportsInput, Prisma.PostUpdateWithoutReportsInput>, Prisma.PostUncheckedUpdateWithoutReportsInput>
+}
+
 export type PostCreateWithoutRepliesInput = {
   postID?: string
   authorID: string
@@ -670,6 +691,7 @@ export type PostCreateWithoutRepliesInput = {
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutRepliesInput = {
@@ -689,6 +711,7 @@ export type PostUncheckedCreateWithoutRepliesInput = {
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutRepliesInput = {
@@ -713,6 +736,7 @@ export type PostCreateWithoutParentInput = {
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutParentInput = {
@@ -732,6 +756,7 @@ export type PostUncheckedCreateWithoutParentInput = {
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutParentInput = {
@@ -772,6 +797,7 @@ export type PostUpdateWithoutRepliesInput = {
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutRepliesInput = {
@@ -791,6 +817,7 @@ export type PostUncheckedUpdateWithoutRepliesInput = {
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostUpsertWithWhereUniqueWithoutParentInput = {
@@ -844,6 +871,7 @@ export type PostCreateWithoutTagsInput = {
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutTagsInput = {
@@ -863,6 +891,7 @@ export type PostUncheckedCreateWithoutTagsInput = {
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutTagsInput = {
@@ -898,6 +927,7 @@ export type PostUpdateWithoutTagsInput = {
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutTagsInput = {
@@ -917,6 +947,7 @@ export type PostUncheckedUpdateWithoutTagsInput = {
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateWithoutMentionsInput = {
@@ -936,6 +967,7 @@ export type PostCreateWithoutMentionsInput = {
   tags?: Prisma.PostTagCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutMentionsInput = {
@@ -955,6 +987,7 @@ export type PostUncheckedCreateWithoutMentionsInput = {
   tags?: Prisma.PostTagUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutMentionsInput = {
@@ -990,6 +1023,7 @@ export type PostUpdateWithoutMentionsInput = {
   tags?: Prisma.PostTagUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutMentionsInput = {
@@ -1009,6 +1043,7 @@ export type PostUncheckedUpdateWithoutMentionsInput = {
   tags?: Prisma.PostTagUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateWithoutLikesInput = {
@@ -1028,6 +1063,7 @@ export type PostCreateWithoutLikesInput = {
   tags?: Prisma.PostTagCreateNestedManyWithoutPostInput
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutLikesInput = {
@@ -1047,6 +1083,7 @@ export type PostUncheckedCreateWithoutLikesInput = {
   tags?: Prisma.PostTagUncheckedCreateNestedManyWithoutPostInput
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutLikesInput = {
@@ -1082,6 +1119,7 @@ export type PostUpdateWithoutLikesInput = {
   tags?: Prisma.PostTagUpdateManyWithoutPostNestedInput
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutLikesInput = {
@@ -1101,6 +1139,7 @@ export type PostUncheckedUpdateWithoutLikesInput = {
   tags?: Prisma.PostTagUncheckedUpdateManyWithoutPostNestedInput
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateWithoutViewsInput = {
@@ -1120,6 +1159,7 @@ export type PostCreateWithoutViewsInput = {
   tags?: Prisma.PostTagCreateNestedManyWithoutPostInput
   mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportCreateNestedManyWithoutPostInput
 }
 
 export type PostUncheckedCreateWithoutViewsInput = {
@@ -1139,6 +1179,7 @@ export type PostUncheckedCreateWithoutViewsInput = {
   tags?: Prisma.PostTagUncheckedCreateNestedManyWithoutPostInput
   mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
   likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  reports?: Prisma.ReportUncheckedCreateNestedManyWithoutPostInput
 }
 
 export type PostCreateOrConnectWithoutViewsInput = {
@@ -1174,6 +1215,7 @@ export type PostUpdateWithoutViewsInput = {
   tags?: Prisma.PostTagUpdateManyWithoutPostNestedInput
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutViewsInput = {
@@ -1193,6 +1235,103 @@ export type PostUncheckedUpdateWithoutViewsInput = {
   tags?: Prisma.PostTagUncheckedUpdateManyWithoutPostNestedInput
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
+}
+
+export type PostCreateWithoutReportsInput = {
+  postID?: string
+  authorID: string
+  content: string
+  media?: Prisma.PostCreatemediaInput | string[]
+  mediaAlts?: Prisma.PostCreatemediaAltsInput | string[]
+  deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  removedByID?: string | null
+  removalReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  parent?: Prisma.PostCreateNestedOneWithoutRepliesInput
+  replies?: Prisma.PostCreateNestedManyWithoutParentInput
+  tags?: Prisma.PostTagCreateNestedManyWithoutPostInput
+  mentions?: Prisma.PostMentionCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeCreateNestedManyWithoutPostInput
+  views?: Prisma.PostViewCreateNestedManyWithoutPostInput
+}
+
+export type PostUncheckedCreateWithoutReportsInput = {
+  postID?: string
+  authorID: string
+  content: string
+  media?: Prisma.PostCreatemediaInput | string[]
+  mediaAlts?: Prisma.PostCreatemediaAltsInput | string[]
+  parentPostID?: string | null
+  deletedAt?: Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  removedByID?: string | null
+  removalReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  replies?: Prisma.PostUncheckedCreateNestedManyWithoutParentInput
+  tags?: Prisma.PostTagUncheckedCreateNestedManyWithoutPostInput
+  mentions?: Prisma.PostMentionUncheckedCreateNestedManyWithoutPostInput
+  likes?: Prisma.PostLikeUncheckedCreateNestedManyWithoutPostInput
+  views?: Prisma.PostViewUncheckedCreateNestedManyWithoutPostInput
+}
+
+export type PostCreateOrConnectWithoutReportsInput = {
+  where: Prisma.PostWhereUniqueInput
+  create: Prisma.XOR<Prisma.PostCreateWithoutReportsInput, Prisma.PostUncheckedCreateWithoutReportsInput>
+}
+
+export type PostUpsertWithoutReportsInput = {
+  update: Prisma.XOR<Prisma.PostUpdateWithoutReportsInput, Prisma.PostUncheckedUpdateWithoutReportsInput>
+  create: Prisma.XOR<Prisma.PostCreateWithoutReportsInput, Prisma.PostUncheckedCreateWithoutReportsInput>
+  where?: Prisma.PostWhereInput
+}
+
+export type PostUpdateToOneWithWhereWithoutReportsInput = {
+  where?: Prisma.PostWhereInput
+  data: Prisma.XOR<Prisma.PostUpdateWithoutReportsInput, Prisma.PostUncheckedUpdateWithoutReportsInput>
+}
+
+export type PostUpdateWithoutReportsInput = {
+  postID?: Prisma.StringFieldUpdateOperationsInput | string
+  authorID?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  media?: Prisma.PostUpdatemediaInput | string[]
+  mediaAlts?: Prisma.PostUpdatemediaAltsInput | string[]
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  parent?: Prisma.PostUpdateOneWithoutRepliesNestedInput
+  replies?: Prisma.PostUpdateManyWithoutParentNestedInput
+  tags?: Prisma.PostTagUpdateManyWithoutPostNestedInput
+  mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
+  views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+}
+
+export type PostUncheckedUpdateWithoutReportsInput = {
+  postID?: Prisma.StringFieldUpdateOperationsInput | string
+  authorID?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  media?: Prisma.PostUpdatemediaInput | string[]
+  mediaAlts?: Prisma.PostUpdatemediaAltsInput | string[]
+  parentPostID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  topics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  removedByID?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  removalReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  replies?: Prisma.PostUncheckedUpdateManyWithoutParentNestedInput
+  tags?: Prisma.PostTagUncheckedUpdateManyWithoutPostNestedInput
+  mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
+  likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
+  views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostCreateManyParentInput = {
@@ -1226,6 +1365,7 @@ export type PostUpdateWithoutParentInput = {
   mentions?: Prisma.PostMentionUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateWithoutParentInput = {
@@ -1245,6 +1385,7 @@ export type PostUncheckedUpdateWithoutParentInput = {
   mentions?: Prisma.PostMentionUncheckedUpdateManyWithoutPostNestedInput
   likes?: Prisma.PostLikeUncheckedUpdateManyWithoutPostNestedInput
   views?: Prisma.PostViewUncheckedUpdateManyWithoutPostNestedInput
+  reports?: Prisma.ReportUncheckedUpdateManyWithoutPostNestedInput
 }
 
 export type PostUncheckedUpdateManyWithoutParentInput = {
@@ -1272,6 +1413,7 @@ export type PostCountOutputType = {
   mentions: number
   likes: number
   views: number
+  reports: number
 }
 
 export type PostCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1280,6 +1422,7 @@ export type PostCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   mentions?: boolean | PostCountOutputTypeCountMentionsArgs
   likes?: boolean | PostCountOutputTypeCountLikesArgs
   views?: boolean | PostCountOutputTypeCountViewsArgs
+  reports?: boolean | PostCountOutputTypeCountReportsArgs
 }
 
 /**
@@ -1327,6 +1470,13 @@ export type PostCountOutputTypeCountViewsArgs<ExtArgs extends runtime.Types.Exte
   where?: Prisma.PostViewWhereInput
 }
 
+/**
+ * PostCountOutputType without action
+ */
+export type PostCountOutputTypeCountReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReportWhereInput
+}
+
 
 export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   postID?: boolean
@@ -1347,6 +1497,7 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   mentions?: boolean | Prisma.Post$mentionsArgs<ExtArgs>
   likes?: boolean | Prisma.Post$likesArgs<ExtArgs>
   views?: boolean | Prisma.Post$viewsArgs<ExtArgs>
+  reports?: boolean | Prisma.Post$reportsArgs<ExtArgs>
   _count?: boolean | Prisma.PostCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["post"]>
 
@@ -1405,6 +1556,7 @@ export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   mentions?: boolean | Prisma.Post$mentionsArgs<ExtArgs>
   likes?: boolean | Prisma.Post$likesArgs<ExtArgs>
   views?: boolean | Prisma.Post$viewsArgs<ExtArgs>
+  reports?: boolean | Prisma.Post$reportsArgs<ExtArgs>
   _count?: boolean | Prisma.PostCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PostIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1423,6 +1575,7 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     mentions: Prisma.$PostMentionPayload<ExtArgs>[]
     likes: Prisma.$PostLikePayload<ExtArgs>[]
     views: Prisma.$PostViewPayload<ExtArgs>[]
+    reports: Prisma.$ReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     postID: string
@@ -1837,6 +1990,7 @@ export interface Prisma__PostClient<T, Null = never, ExtArgs extends runtime.Typ
   mentions<T extends Prisma.Post$mentionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$mentionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostMentionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   likes<T extends Prisma.Post$likesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$likesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostLikePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   views<T extends Prisma.Post$viewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$viewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PostViewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reports<T extends Prisma.Post$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Post$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2415,6 +2569,30 @@ export type Post$viewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
   take?: number
   skip?: number
   distinct?: Prisma.PostViewScalarFieldEnum | Prisma.PostViewScalarFieldEnum[]
+}
+
+/**
+ * Post.reports
+ */
+export type Post$reportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Report
+   */
+  select?: Prisma.ReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Report
+   */
+  omit?: Prisma.ReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReportInclude<ExtArgs> | null
+  where?: Prisma.ReportWhereInput
+  orderBy?: Prisma.ReportOrderByWithRelationInput | Prisma.ReportOrderByWithRelationInput[]
+  cursor?: Prisma.ReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReportScalarFieldEnum | Prisma.ReportScalarFieldEnum[]
 }
 
 /**

@@ -5,6 +5,8 @@ import {
 	type AuthorProfile,
 	type FeedPost,
 	type PostTopic,
+	type ReportedPost,
+	type ReportReason,
 	type SearchTag,
 } from '@the-scroll/types';
 import type { Notifier, PostNotification } from '../../lib/notifier';
@@ -84,6 +86,20 @@ async function indexTextEntities(
 				})
 			: undefined,
 	]);
+}
+
+// Open reports of a post end when the post is taken down (by its author or a moderator) or when a
+// moderator decides it can stay.
+async function closeReports(
+	tx: Transaction,
+	postID: string,
+	status: 'REMOVED' | 'DISMISSED',
+	resolvedByID: string | null,
+) {
+	await tx.report.updateMany({
+		where: { postID, status: 'OPEN' },
+		data: { status, resolvedByID, resolvedAt: new Date() },
+	});
 }
 
 // Media usage is reported to media-service inside the same transaction as the write: if it
@@ -569,6 +585,7 @@ export async function deletePost(postID: string, authorID: string, media: MediaU
 
 		// Nothing of the text may stay searchable.
 		await indexTextEntities(tx, postID, '', []);
+		await closeReports(tx, postID, 'REMOVED', null);
 
 		await media.sync({
 			ownerID: authorID,
@@ -613,6 +630,7 @@ export async function removePostAsModerator(
 			},
 		});
 		await indexTextEntities(tx, postID, '', []);
+		await closeReports(tx, postID, 'REMOVED', moderatorID);
 
 		// The files are released under the author's name, they own the uploads.
 		await media.sync({
@@ -765,4 +783,120 @@ export async function removeAuthorData(
 		prisma.postView.deleteMany({ where: { userID: authorID } }),
 		prisma.postMention.deleteMany({ where: { userID: authorID } }),
 	]);
+}
+
+/**
+ * Files a report; asking again about the same post is the same as once. `ownPost` and `notFound`
+ * (also for a deleted post) are the refusals.
+ */
+export async function reportPost(
+	postID: string,
+	reporterID: string,
+	reason: ReportReason,
+	note: string | undefined,
+): Promise<'ok' | 'notFound' | 'ownPost'> {
+	const post = await prisma.post.findUnique({
+		where: { postID },
+		select: { authorID: true, deletedAt: true },
+	});
+
+	if (!post || post.deletedAt) {
+		return 'notFound';
+	}
+
+	if (post.authorID === reporterID) {
+		return 'ownPost';
+	}
+
+	await prisma.report.upsert({
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		where: { postID_reporterID: { postID, reporterID } },
+		create: {
+			postID,
+			reporterID,
+			reason: reason.toUpperCase() as Uppercase<ReportReason>,
+			note: note || null,
+		},
+		update: {},
+	});
+
+	return 'ok';
+}
+
+/** The moderators' queue: posts with open reports, the most reported first. */
+export async function getReportedPosts(
+	limit: number,
+	userServiceUrl?: string,
+	viewerID?: string | null,
+): Promise<ReportedPost[]> {
+	const groups = await prisma.report.groupBy({
+		by: ['postID'],
+		where: { status: 'OPEN', post: { deletedAt: null } },
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		_count: { postID: true },
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		_max: { createdAt: true },
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		orderBy: [{ _count: { postID: 'desc' } }, { _max: { createdAt: 'desc' } }],
+		take: limit,
+	});
+
+	if (groups.length === 0) {
+		return [];
+	}
+
+	const ids = groups.map((group) => group.postID);
+	const [rows, reports] = await Promise.all([
+		prisma.post.findMany({ where: { postID: { in: ids } } }),
+		prisma.report.findMany({
+			where: { postID: { in: ids }, status: 'OPEN' },
+			select: { postID: true, reason: true, note: true },
+			orderBy: { createdAt: 'desc' },
+		}),
+	]);
+	const byID = new Map(rows.map((row) => [row.postID, row]));
+	const posts = new Map(
+		(
+			await decoratePosts(
+				ids.flatMap((id) => byID.get(id) ?? []),
+				{ withAuthors: true, userServiceUrl, viewerID },
+			)
+		).map((post) => [post.postID, post]),
+	);
+
+	return groups.flatMap((group) => {
+		const post = posts.get(group.postID);
+
+		if (!post) {
+			return [];
+		}
+
+		const own = reports.filter((report) => report.postID === group.postID);
+		const reasons: ReportedPost['reasons'] = {};
+
+		for (const { reason } of own) {
+			const key = reason.toLowerCase() as ReportReason;
+			reasons[key] = (reasons[key] ?? 0) + 1;
+		}
+
+		return [
+			{
+				post,
+				count: group._count.postID,
+				reasons,
+				notes: own.flatMap((report) => (report.note ? [report.note] : [])).slice(0, 5),
+				lastReportedAt: (group._max.createdAt ?? new Date()).toISOString(),
+			},
+		];
+	});
+}
+
+/** A moderator decided the post can stay: its open reports are closed. */
+export async function dismissReports(postID: string, moderatorID: string): Promise<number> {
+	const result = await prisma.report.updateMany({
+		where: { postID, status: 'OPEN' },
+		data: { status: 'DISMISSED', resolvedByID: moderatorID, resolvedAt: new Date() },
+	});
+
+	return result.count;
 }

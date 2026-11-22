@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/layout/PageHeader';
 
-const ADMIN_SECTIONS = ['users', 'banned', 'posts', 'metrics'] as const;
+const ADMIN_SECTIONS = ['users', 'banned', 'reports', 'posts', 'metrics'] as const;
 
 export default function AdminMenu() {
 	const { t } = useTranslation();

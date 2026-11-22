@@ -14,6 +14,7 @@ import { Popup } from './Popup';
 import { PostActions } from './post/PostActions';
 import { PostBody } from './post/PostBody';
 import { PostRemovalPopups } from './post/PostRemovalPopups';
+import { ReportPopup } from './post/ReportPopup';
 
 export interface PostCardProps {
 	post: FeedPost;
@@ -34,6 +35,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 	const [isEditing, setIsEditing] = useState(false);
 	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 	const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
+	const [isReporting, setIsReporting] = useState(false);
 	const { articleRef, isLiking, toggleLike } = usePostReactions(post, setPost, user);
 	const { author, authorID, createdAt } = post;
 
@@ -160,6 +162,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					isLiking={isLiking}
 					onReply={() => navigate(postPath(post.postID), { state: { focusReply: true } })}
 					onLike={toggleLike}
+					onReport={() => setIsReporting(true)}
 					onShare={handleShare}
 					onEdit={() => setIsEditing(true)}
 					onDelete={() => setIsConfirmingDelete(true)}
@@ -179,6 +182,14 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 						onPostUpdated={handleUpdated}
 					/>
 				</Popup>
+			)}
+
+			{!isOwnPost && (
+				<ReportPopup
+					postID={post.postID}
+					isOpen={isReporting}
+					onClose={() => setIsReporting(false)}
+				/>
 			)}
 
 			<PostRemovalPopups

@@ -65,3 +65,8 @@ export type PostLike = Prisma.PostLikeModel
  * 
  */
 export type PostView = Prisma.PostViewModel
+/**
+ * Model Report
+ * 
+ */
+export type Report = Prisma.ReportModel

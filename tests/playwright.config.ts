@@ -47,7 +47,15 @@ const areas = [
 			'api/like-notifications.spec.ts',
 			'e2e/notifications.spec.ts'],
 	},
-	{ name: 'moderation', files: ['api/moderation.spec.ts', 'e2e/moderation.spec.ts'] },
+	{
+		name: 'moderation',
+		files: [
+			'api/moderation.spec.ts',
+			'e2e/moderation.spec.ts',
+			'api/reports.spec.ts',
+			'e2e/reports.spec.ts',
+		],
+	},
 	{ name: 'roles', files: ['api/roles.spec.ts', 'e2e/roles.spec.ts'] },
 	{ name: 'profile-editor', files: ['api/profile.spec.ts', 'e2e/profile-editor.spec.ts'] },
 	{ name: 'settings', files: ['api/settings.spec.ts', 'e2e/settings.spec.ts'] },

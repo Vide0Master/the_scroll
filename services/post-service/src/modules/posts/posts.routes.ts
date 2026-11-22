@@ -18,6 +18,8 @@ import {
 	MEDIA_ALT_MAX_LENGTH,
 	POST_CONTENT_MAX_LENGTH,
 	POST_MEDIA_MAX_FILES,
+	REPORT_NOTE_MAX_LENGTH,
+	REPORT_REASONS,
 	normalizeHashtag,
 	SEARCH_QUERY_MAX_LENGTH,
 	Types,
@@ -29,7 +31,9 @@ import {
 	createPost,
 	deletePost,
 	cursorFilter,
+	dismissReports,
 	getFeed,
+	getReportedPosts,
 	getModerationPosts,
 	getPostByID,
 	getPostsByIDs,
@@ -38,6 +42,7 @@ import {
 	getReplies,
 	presentPost,
 	removePostAsModerator,
+	reportPost,
 	searchPosts,
 	searchTags,
 	updatePost,
@@ -56,6 +61,10 @@ const embeddedPostLimiter = createRateLimiter({
 	max: config.embeddedPostsPerHour,
 	windowMs: 60 * 60 * 1000,
 });
+
+// Reports a person may file per hour; past it the answer is 429 (in this process only: shortcut,
+// one instance, move to Redis with several).
+const reportLimiter = createRateLimiter({ max: 20, windowMs: 60 * 60 * 1000 });
 
 export interface PostsRoutesOptions {
 	userServiceUrl: string;
@@ -415,6 +424,52 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		},
 	);
 
+	// Flags someone else's post to the moderators. Needs a session; the reporter stays hidden from
+	// everybody, moderators included.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.post<{ Params: { postID: string }; Body: Types['api']['posts']['report']['req'] }>(
+		'/:postID/report',
+		{ preHandler: [fastify.authenticate] },
+		async (request, reply) => {
+			const { postID } = request.params;
+			const reason = request.body?.reason;
+			const note = request.body?.note;
+
+			if (
+				postID.length === 0 ||
+				postID.length > 64 ||
+				!REPORT_REASONS.includes(reason) ||
+				(note !== undefined &&
+					(typeof note !== 'string' || note.length > REPORT_NOTE_MAX_LENGTH))
+			) {
+				return reply
+					.code(400)
+					.send(failResponse('malformedReport', 'A valid reason is needed.'));
+			}
+
+			if (!reportLimiter.allow(request.userID!)) {
+				return reply.code(429).send({
+					...failResponse('tooManyReports', 'Too many reports. Try again later.'),
+					retryAfter: 3600,
+				});
+			}
+
+			const result = await reportPost(postID, request.userID!, reason, note?.trim());
+
+			if (result === 'notFound') {
+				return reply.code(404).send(failResponse('postNotFound', 'Post not found.'));
+			}
+
+			if (result === 'ownPost') {
+				return reply
+					.code(409)
+					.send(failResponse('ownPost', 'You cannot report your own post.'));
+			}
+
+			return reply.code(200).send(okResponse());
+		},
+	);
+
 	// Two path segments, so it cannot be taken for a post id.
 	// Public like the listings. Takes pointers (from a similarity search) and returns the posts,
 	// so the server never decides which posts a person sees.
@@ -508,6 +563,38 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 	);
 
 	// Two path segments (or a fixed word), so none of these can be taken for a post id.
+	fastify.get(
+		'/admin/reports',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
+		async (request, reply) =>
+			reply.code(200).send(
+				okResponse({
+					reports: await getReportedPosts(50, options.userServiceUrl, request.userID),
+				}),
+			),
+	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.post<{ Params: { postID: string } }>(
+		'/admin/reports/:postID/dismiss',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			if ((await dismissReports(postID, request.userID!)) === 0) {
+				return reply
+					.code(404)
+					.send(failResponse('noOpenReports', 'This post has no open reports.'));
+			}
+
+			return reply.code(200).send(okResponse());
+		},
+	);
+
 	fastify.get(
 		'/admin/metrics',
 		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },

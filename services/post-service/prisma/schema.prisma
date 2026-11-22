@@ -33,6 +33,7 @@ model Post {
   mentions  PostMention[]
   likes     PostLike[]
   views     PostView[]
+  reports   Report[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -85,4 +86,38 @@ model PostView {
 
   @@id([postID, userID])
   @@index([createdAt])
+}
+
+// Mirrored by REPORT_REASONS in packages/types (lowercased there).
+enum ReportReason {
+  SPAM
+  ABUSE
+  HARASSMENT
+  ILLEGAL
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REMOVED
+  DISMISSED
+}
+
+// "A person flagged this post to the moderators." One per account and post. `reporterID`
+// references user-service, never a foreign key, and is never sent to clients, not even to
+// moderators. The queue only counts and lists; what to do about a post stays a human decision.
+model Report {
+  id           String       @id @default(uuid())
+  postID       String
+  post         Post         @relation(fields: [postID], references: [postID], onDelete: Cascade)
+  reporterID   String
+  reason       ReportReason
+  note         String?
+  status       ReportStatus @default(OPEN)
+  resolvedByID String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@unique([postID, reporterID])
+  @@index([status, createdAt])
 }

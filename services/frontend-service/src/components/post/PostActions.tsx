@@ -14,6 +14,7 @@ export interface PostActionsProps {
 	isOwnPost: boolean;
 	canModerate: boolean;
 	isLiking: boolean;
+	onReport: () => void;
 	onReply: () => void;
 	onLike: () => void;
 	onShare: () => void;
@@ -29,6 +30,7 @@ export function PostActions({
 	isOwnPost,
 	canModerate,
 	isLiking,
+	onReport,
 	onReply,
 	onLike,
 	onShare,
@@ -89,6 +91,16 @@ export function PostActions({
 					className={actionClass}
 				>
 					[{t('post.edit')}]
+				</button>
+			)}
+			{isSignedIn && !isOwnPost && (
+				<button
+					type='button'
+					data-action='report'
+					onClick={onReport}
+					className={actionClass}
+				>
+					[{t('post.report')}]
 				</button>
 			)}
 			{canModerate && (

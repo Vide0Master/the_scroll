@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { AdminMetrics } from '../../../components/admin/AdminMetrics';
 import { AdminPosts } from '../../../components/admin/AdminPosts';
+import { AdminReports } from '../../../components/admin/AdminReports';
 import { AdminUsers } from '../../../components/admin/AdminUsers';
 import { SettingsSection } from '../../../components/layout/SettingsSection';
 
@@ -39,6 +40,19 @@ export function AdminPostsPage() {
 			backTo='/admin'
 		>
 			<AdminPosts />
+		</SettingsSection>
+	);
+}
+
+export function AdminReportsPage() {
+	const { t } = useTranslation();
+
+	return (
+		<SettingsSection
+			title={t('admin.tabs.reports')}
+			backTo='/admin'
+		>
+			<AdminReports />
 		</SettingsSection>
 	);
 }

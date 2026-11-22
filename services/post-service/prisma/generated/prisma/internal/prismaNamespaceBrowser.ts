@@ -54,7 +54,8 @@ export const ModelName = {
   PostTag: 'PostTag',
   PostMention: 'PostMention',
   PostLike: 'PostLike',
-  PostView: 'PostView'
+  PostView: 'PostView',
+  Report: 'Report'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -124,6 +125,21 @@ export const PostViewScalarFieldEnum = {
 } as const
 
 export type PostViewScalarFieldEnum = (typeof PostViewScalarFieldEnum)[keyof typeof PostViewScalarFieldEnum]
+
+
+export const ReportScalarFieldEnum = {
+  id: 'id',
+  postID: 'postID',
+  reporterID: 'reporterID',
+  reason: 'reason',
+  note: 'note',
+  status: 'status',
+  resolvedByID: 'resolvedByID',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ReportScalarFieldEnum = (typeof ReportScalarFieldEnum)[keyof typeof ReportScalarFieldEnum]
 
 
 export const SortOrder = {

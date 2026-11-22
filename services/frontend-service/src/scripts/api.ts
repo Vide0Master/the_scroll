@@ -366,6 +366,26 @@ export const api = {
 			);
 			return response.data;
 		},
+		report: async (postID: string, data: Types['api']['posts']['report']['req']) => {
+			const response = await apiClient.post<Types['api']['posts']['report']['res']>(
+				`/posts/${postID}/report`,
+				data,
+			);
+			return response.data;
+		},
+		reports: async () => {
+			const response =
+				await apiClient.get<Types['api']['posts']['reports']['res']>(
+					'/posts/admin/reports',
+				);
+			return response.data;
+		},
+		dismissReports: async (postID: string) => {
+			const response = await apiClient.post<Types['api']['posts']['dismissReports']['res']>(
+				`/posts/admin/reports/${postID}/dismiss`,
+			);
+			return response.data;
+		},
 		moderationList: async () => {
 			const response =
 				await apiClient.get<Types['api']['posts']['moderationList']['res']>(

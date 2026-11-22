@@ -160,6 +160,22 @@ export interface FeedPost {
 	createdAt: string;
 }
 
+/** Why a post is reported; mirrored (uppercase) by `ReportReason` in post-service's schema. */
+export const REPORT_REASONS = ['spam', 'abuse', 'harassment', 'illegal', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const REPORT_NOTE_MAX_LENGTH = 500;
+
+/** A post with open reports, as the moderators' queue lists it. Who reported is never included. */
+export interface ReportedPost {
+	post: FeedPost;
+	/** Open reports on it. */
+	count: number;
+	reasons: Partial<Record<ReportReason, number>>;
+	/** Some of the notes reporters added (newest first). */
+	notes: string[];
+	lastReportedAt: string;
+}
+
 /** Days of activity that count towards trends and popularity. */
 export const TREND_WINDOW_DAYS = 3;
 
@@ -353,6 +369,25 @@ export interface Types {
 					topics?: PostTopic[];
 				};
 				res: { success: boolean; post?: FeedPost; errorDetails?: BaseErrorResponse };
+			};
+			/** Flags someone else's post to the moderators; asking twice is the same as once. */
+			report: {
+				req: { reason: ReportReason; note?: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			/** Moderators and admins: posts with open reports, most reported first. */
+			reports: {
+				req: Record<string, never>;
+				res: {
+					success: boolean;
+					reports?: ReportedPost[];
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** Moderators and admins: closes the open reports of a post without removing it. */
+			dismissReports: {
+				req: { postID: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
 			/** Turns pointers (ids from a similarity search) into live posts, in the order given. */
 			batch: {

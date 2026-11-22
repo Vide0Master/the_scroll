@@ -8,7 +8,21 @@
 * 🟢 You can import this file directly.
 */
 
+export const ReportReason = {
+  SPAM: 'SPAM',
+  ABUSE: 'ABUSE',
+  HARASSMENT: 'HARASSMENT',
+  ILLEGAL: 'ILLEGAL',
+  OTHER: 'OTHER'
+} as const
+
+export type ReportReason = (typeof ReportReason)[keyof typeof ReportReason]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const ReportStatus = {
+  OPEN: 'OPEN',
+  REMOVED: 'REMOVED',
+  DISMISSED: 'DISMISSED'
+} as const
+
+export type ReportStatus = (typeof ReportStatus)[keyof typeof ReportStatus]
