@@ -1,0 +1,148 @@
+# Production-shaped stack: docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# Nothing real lives here: every secret comes from .env.prod (never committed; the keys are in
+# .env.prod.example). Services publish their ports on 127.0.0.1 only; whatever routes /api/<service>
+# to them (nginx, a gateway) runs on the host. See docker/README.md.
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-env: &env
+  POSTGRES_USER_SERVICE_DATABASE_URL: postgresql://${POSTGRES_ADMIN}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_USER_SERVICE_DB}?schema=public
+  POSTGRES_POSTS_SERVICE_DATABASE_URL: postgresql://${POSTGRES_ADMIN}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_POSTS_SERVICE_DB}?schema=public
+  POSTGRES_MEDIA_SERVICE_DATABASE_URL: postgresql://${POSTGRES_ADMIN}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_MEDIA_SERVICE_DB}?schema=public
+  REDIS_URL: redis://redis:6379
+  QDRANT_URL: http://qdrant:6333
+  PORT_USERS_SERVICE: "3021"
+  PORT_POSTS_SERVICE: "3022"
+  PORT_MEDIA_SERVICE: "3023"
+  PORT_VECTOR_SERVICE: "3024"
+  INTERNAL_USER_SERVICE_URL: http://user-service:3021
+  INTERNAL_POST_SERVICE_URL: http://post-service:3022
+  INTERNAL_MEDIA_SERVICE_URL: http://media-service:3023
+  INTERNAL_VECTOR_SERVICE_URL: http://vector-service:3024
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?set INTERNAL_API_TOKEN}
+  USER_SERVICE_COOKIE_SECRET: ${USER_SERVICE_COOKIE_SECRET:?set USER_SERVICE_COOKIE_SECRET}
+  APP_PUBLIC_URL: ${APP_PUBLIC_URL:?set APP_PUBLIC_URL}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  VECTOR_MODELS: ${VECTOR_MODELS:?set VECTOR_MODELS}
+  VECTOR_VERIFY: ${VECTOR_VERIFY:-enforce}
+  MEDIA_ORPHAN_SWEEP: ${MEDIA_ORPHAN_SWEEP:-dry-run}
+
+services:
+  postgres:
+    image: danielptv/postgres-multiple-databases:16-alpine3.18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN:?set POSTGRES_ADMIN}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_MULTIPLE_DATABASES: ${POSTGRES_USER_SERVICE_DB},${POSTGRES_POSTS_SERVICE_DB},${POSTGRES_MEDIA_SERVICE_DB}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  # One-shot: `prisma migrate deploy` for every database, before any service starts.
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: user-service
+    environment: *env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - >-
+        npm run db:migrate:prod -w @the-scroll/auth-service &&
+        npm run db:migrate:prod -w @the-scroll/posts-service &&
+        npm run db:migrate:prod -w @the-scroll/media-service
+
+  user-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: user-service
+    environment: *env
+    ports: ["127.0.0.1:3021:3021"]
+
+  post-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: post-service
+    environment: *env
+    ports: ["127.0.0.1:3022:3022"]
+
+  media-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: media-service
+    environment: *env
+    ports: ["127.0.0.1:3023:3023"]
+    volumes:
+      - media_uploads:/app/services/media-service/uploads
+
+  vector-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: vector-service
+    environment:
+      <<: *env
+      # The verifier model is git-ignored: mount a copy of ml/runs/<n>/web here.
+      VERIFIER_MODEL_DIR: /models/scroll-student-v4
+    volumes:
+      - ${VERIFIER_MODEL_HOST_DIR:?set VERIFIER_MODEL_HOST_DIR}:/models/scroll-student-v4:ro
+    ports: ["127.0.0.1:3024:3024"]
+
+  frontend:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports: ["127.0.0.1:3020:80"]
+
+volumes:
+  pg_data:
+  redis_data:
+  qdrant_data:
+  media_uploads:

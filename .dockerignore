@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+.git
+.github
+.env
+.env.*
+.turbo
+.claude
+.playwright-mcp
+tests
+ml
+temp-files
+docs
+services/media-service/uploads
+services/frontend-service/public/models
