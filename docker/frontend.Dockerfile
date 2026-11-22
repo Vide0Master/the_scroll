@@ -1,4 +1,4 @@
-# Static files only: /api is routed to the services by whatever sits in front (see docker/README.md).
+# The gateway: static files plus /api routing to the services (docker/frontend.nginx.conf).
 FROM node:24-slim AS build
 WORKDIR /app
 COPY . .

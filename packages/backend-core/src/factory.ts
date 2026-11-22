@@ -1,4 +1,4 @@
-import Fastify, { FastifyInstance, FastifyPluginAsync } from 'fastify';
+import Fastify, { FastifyInstance, FastifyPluginAsync, FastifyServerOptions } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyCors from '@fastify/cors';
 import { createAuthPlugin } from './plugins/auth';
@@ -19,12 +19,26 @@ export interface MicroserviceConfig {
 }
 
 export async function createMicroservice(options: MicroserviceConfig) {
-	const app = Fastify({
+	// Behind the nginx gateway the TCP peer is always the gateway; TRUST_PROXY=1 (hops to trust)
+	// makes `request.ip` the client it forwarded, which the rate limits key on.
+	const trustedHops = Number(process.env.TRUST_PROXY);
+
+	// Typed on its own: an inline conditional makes Fastify infer the HTTP/2 server.
+	const serverOptions: FastifyServerOptions = {
 		logger: true,
-	});
+		// A function (not the number Fastify also accepts) because that is what these typings take.
+		trustProxy: trustedHops > 0 ? (_address, hop) => hop < trustedHops : false,
+	};
+	const app = Fastify(serverOptions);
+
+	// Browsers reach the services through the gateway, so in production only the site's own origin
+	// is allowed (CORS_ORIGINS, comma separated); unset (dev) reflects any origin.
+	const allowedOrigins = process.env.CORS_ORIGINS?.split(',')
+		.map((origin) => origin.trim())
+		.filter(Boolean);
 
 	await app.register(fastifyCors, {
-		origin: true,
+		origin: allowedOrigins?.length ? allowedOrigins : true,
 		credentials: true,
 	});
 
