@@ -212,6 +212,8 @@ export const ua: TranslationKeys = {
 		save: 'Зберегти',
 		placeholder: 'Що у вас нового?',
 		attach: 'Додати фото чи відео',
+		altPlaceholder: "Опишіть зображення (необов'язково)",
+		altLabel: 'Опис зображення',
 		removeAttachment: 'Прибрати вкладення',
 		postButton: 'Опублікувати',
 		posting: 'Публікуємо...',

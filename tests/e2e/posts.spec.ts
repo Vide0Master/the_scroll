@@ -50,6 +50,32 @@ test.describe('feed', () => {
 		await removeUploaded(posts.flatMap((post: { media: string[] }) => post.media));
 	});
 
+	test('describes an image and shows the description as its alt text', async ({
+		userPage,
+		userApi,
+		account,
+	}) => {
+		await userPage.goto('/');
+
+		await userPage.locator('input[type=file]').setInputFiles({
+			name: 'pixel.png',
+			mimeType: 'image/png',
+			buffer: png,
+		});
+		await userPage.getByLabel('Image description').fill('a single red pixel');
+		await userPage.getByPlaceholder("What's happening?").fill('e2e with alt');
+		await userPage.locator('form').getByRole('button', { name: 'Post', exact: true }).click();
+
+		const card = userPage.locator('article', { hasText: 'e2e with alt' });
+		await expect(card.locator('img[alt="a single red pixel"]')).toBeVisible();
+
+		const { posts } = await (
+			await userApi.get(`${API_URL}/posts/user/${account.userID}`)
+		).json();
+		expect(posts[0].mediaAlts).toEqual(['a single red pixel']);
+		await removeUploaded(posts.flatMap((post: { media: string[] }) => post.media));
+	});
+
 	test('offers no compose box to a guest', async ({ page }) => {
 		await page.goto('/');
 

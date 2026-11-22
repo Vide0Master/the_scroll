@@ -31,6 +31,8 @@ export const POST_MEDIA_MAX_FILES = 12;
 export const MEDIA_MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 /** A post names at most this many topics; their weights are a distribution (sum 1). */
 export const POST_TOPICS_MAX = 5;
+/** One image's optional description (alt text), by position in `media`/`mediaUrls`. */
+export const MEDIA_ALT_MAX_LENGTH = 300;
 
 /** Computed on the author's device. The server checks its shape and stores it, nothing more. */
 export interface PostEmbedding {
@@ -135,6 +137,8 @@ export interface FeedPost {
 	author?: AuthorProfile | null;
 	content: string;
 	media: string[];
+	/** Description of each file in `media`, same length and order; empty string when none. */
+	mediaAlts: string[];
 	/** Set when this post is a reply. */
 	parentPostID: string | null;
 	replyTo: ReplyContext | null;
@@ -306,6 +310,7 @@ export interface Types {
 				req: {
 					content: string;
 					mediaUrls?: string[];
+					mediaAlts?: string[];
 					parentPostID?: string;
 					embedding?: PostEmbedding;
 					topics?: PostTopic[];
@@ -316,6 +321,7 @@ export interface Types {
 				req: {
 					content: string;
 					mediaUrls?: string[];
+					mediaAlts?: string[];
 					embedding?: PostEmbedding;
 					topics?: PostTopic[];
 				};

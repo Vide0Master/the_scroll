@@ -78,6 +78,7 @@ export const PostScalarFieldEnum = {
   authorID: 'authorID',
   content: 'content',
   media: 'media',
+  mediaAlts: 'mediaAlts',
   parentPostID: 'parentPostID',
   deletedAt: 'deletedAt',
   topics: 'topics',

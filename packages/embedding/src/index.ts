@@ -1,3 +1,13 @@
+/**
+ * The text a post's vector describes: its content plus each image's description, in order.
+ * One function for the browser (computing the vector) and the server (verifying it), so neither
+ * can drift from the other. Without descriptions the text is exactly `content` — unchanged.
+ */
+export function embeddingText(content: string, alts: readonly string[] = []): string {
+	const descriptions = alts.map((alt) => alt.trim()).filter(Boolean);
+	return descriptions.length === 0 ? content : [content, ...descriptions].join('\n').trim();
+}
+
 const encoder = new TextEncoder();
 
 const byteToken = (byte: number) => `<0x${byte.toString(16).toUpperCase().padStart(2, '0')}>`;

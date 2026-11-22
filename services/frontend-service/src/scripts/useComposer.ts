@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { embeddingText } from '@the-scroll/embedding';
 import {
 	MEDIA_MAX_FILE_SIZE_BYTES,
 	POST_CONTENT_MAX_LENGTH,
@@ -50,6 +51,10 @@ export function useComposer({
 		() => editingPost?.content ?? (draftKey ? readJSON(draftKey, '', isString) : ''),
 	);
 	const [mediaUrls, setMediaUrls] = useState<string[]>(editingPost?.media ?? []);
+	// Descriptions of the files, same length and order as `mediaUrls`.
+	const [mediaAlts, setMediaAlts] = useState<string[]>(
+		() => editingPost?.media.map((_, index) => editingPost.mediaAlts[index] ?? '') ?? [],
+	);
 	const [pending, setPending] = useState<PendingUpload[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -135,6 +140,7 @@ export function useComposer({
 					if (response.success && response.file) {
 						const url = response.file.url;
 						setMediaUrls((current) => [...current, url]);
+						setMediaAlts((current) => [...current, '']);
 					} else {
 						setErrorMessage(
 							response.errorDetails?.description || 'Failed to upload media file',
@@ -153,6 +159,11 @@ export function useComposer({
 
 	const removeMedia = useCallback((index: number) => {
 		setMediaUrls((current) => current.filter((_, i) => i !== index));
+		setMediaAlts((current) => current.filter((_, i) => i !== index));
+	}, []);
+
+	const setMediaAlt = useCallback((index: number, alt: string) => {
+		setMediaAlts((current) => current.map((old, i) => (i === index ? alt : old)));
 	}, []);
 
 	const trimmedLength = content.trim().length;
@@ -165,7 +176,9 @@ export function useComposer({
 	// that was already uploaded would be.
 	const isDirty = isEditing
 		? content.trim() !== editingPost.content.trim() ||
-			mediaUrls.join('|') !== editingPost.media.join('|')
+			mediaUrls.join('|') !== editingPost.media.join('|') ||
+			mediaAlts.join('|') !==
+				editingPost.media.map((_, i) => editingPost.mediaAlts[i] ?? '').join('|')
 		: mediaUrls.length > 0 || isUploading;
 
 	const submit = async () => {
@@ -188,12 +201,15 @@ export function useComposer({
 
 		try {
 			// Computed here, on the device; the server only stores and checks it.
-			const embedding = (await embedPost(content)) ?? undefined;
+			// The text includes the image descriptions: the server recomputes it from the same parts.
+			const embedding =
+				(await embedPost(embeddingText(content.trim(), mediaAlts))) ?? undefined;
 
 			if (editingPost) {
 				const response = await api.posts.update(editingPost.postID, {
 					content: content.trim(),
 					mediaUrls,
+					mediaAlts,
 					embedding,
 				});
 
@@ -207,6 +223,7 @@ export function useComposer({
 				const response = await api.posts.create({
 					content: content.trim(),
 					mediaUrls,
+					mediaAlts,
 					parentPostID,
 					embedding,
 				});
@@ -226,6 +243,7 @@ export function useComposer({
 
 					setContent('');
 					setMediaUrls([]);
+					setMediaAlts([]);
 					// The server leaves the author out of its answer; a list needs it to show the card.
 					const created =
 						response.post && user
@@ -268,6 +286,7 @@ export function useComposer({
 		content,
 		setContent,
 		mediaUrls,
+		mediaAlts,
 		pending,
 		errorMessage,
 		isEditing,
@@ -282,6 +301,7 @@ export function useComposer({
 		canAttachMore: mediaUrls.length + pending.length < POST_MEDIA_MAX_FILES,
 		addFiles,
 		removeMedia,
+		setMediaAlt,
 		submit,
 	};
 }

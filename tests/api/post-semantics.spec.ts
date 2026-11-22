@@ -43,6 +43,33 @@ test.describe('post embedding and topics', () => {
 		expect(await nearest(userApi, 370)).not.toContain(post.postID);
 	});
 
+	test('image descriptions are stored by position, validated and cleared with the post', async ({
+		userApi,
+	}) => {
+		const urls = ['/api/media/file/alt-a.png', '/api/media/file/alt-b.png'];
+		const created = await userApi.post(postsUrl, {
+			data: { content: 'with alts', mediaUrls: urls, mediaAlts: ['  a beach '] },
+		});
+		const { post } = await created.json();
+
+		expect(created.status()).toBe(201);
+		// Trimmed, and padded to one entry per file.
+		expect(post.mediaAlts).toEqual(['a beach', '']);
+
+		const bad = ['not an array', ['a', 'b', 'c'], [1], ['x'.repeat(301)]];
+
+		for (const mediaAlts of bad) {
+			const response = await userApi.post(postsUrl, {
+				data: { content: 'bad alts', mediaUrls: urls, mediaAlts },
+			});
+			expect(response.status()).toBe(400);
+		}
+
+		expect((await userApi.delete(`${postsUrl}/${post.postID}`)).status()).toBe(200);
+		const batch = await userApi.post(`${postsUrl}/batch`, { data: { ids: [post.postID] } });
+		expect((await batch.json()).posts).toEqual([]);
+	});
+
 	test('a post still works without them', async ({ userApi }) => {
 		const created = await userApi.post(postsUrl, { data: { content: 'plain post' } });
 

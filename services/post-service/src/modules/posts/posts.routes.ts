@@ -15,12 +15,14 @@ import { batchSchema, semanticsSchema } from './semantics';
 import { config } from '../../config/env';
 import {
 	BAN_REASON_MAX_LENGTH,
+	MEDIA_ALT_MAX_LENGTH,
 	POST_CONTENT_MAX_LENGTH,
 	POST_MEDIA_MAX_FILES,
 	normalizeHashtag,
 	SEARCH_QUERY_MAX_LENGTH,
 	Types,
 } from '@the-scroll/types';
+import { embeddingText } from '@the-scroll/embedding';
 import {
 	ParentDeletedError,
 	ParentNotFoundError,
@@ -82,7 +84,11 @@ const MAX_MEDIA_URL_LENGTH = 2048;
 // Shared by create and update: content or media required, content within the length limit, media
 // an array of reasonably-sized URL strings within the per-post file count. Returns an error code
 // for `failResponse`, or null when the input is valid.
-function validatePostInput(content: unknown, mediaUrls: unknown): string | null {
+function validatePostInput(
+	content: unknown,
+	mediaUrls: unknown,
+	mediaAlts: unknown,
+): string | null {
 	if (typeof content !== 'string') {
 		return 'malformed';
 	}
@@ -114,7 +120,22 @@ function validatePostInput(content: unknown, mediaUrls: unknown): string | null 
 		return 'invalidMedia';
 	}
 
+	const alts = mediaAlts ?? [];
+
+	if (
+		!Array.isArray(alts) ||
+		alts.length > media.length ||
+		!alts.every((alt) => typeof alt === 'string' && alt.length <= MEDIA_ALT_MAX_LENGTH)
+	) {
+		return 'invalidMedia';
+	}
+
 	return null;
+}
+
+/** `mediaAlts`, same length and order as `mediaUrls`: missing or trailing entries become ''. */
+function normalizeMediaAlts(mediaUrls: string[], mediaAlts: string[] | undefined): string[] {
+	return mediaUrls.map((_, index) => (mediaAlts?.[index] ?? '').trim());
 }
 
 function sendValidationError(reply: FastifyReply, code: string) {
@@ -182,9 +203,9 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		Reply: Types['api']['posts']['create']['res'];
 	}>('/', { preHandler: [fastify.authenticate] }, async (request, reply) => {
-		const { content, mediaUrls, parentPostID } = request.body;
+		const { content, mediaUrls, mediaAlts, parentPostID } = request.body;
 
-		const validationError = validatePostInput(content, mediaUrls);
+		const validationError = validatePostInput(content, mediaUrls, mediaAlts);
 		if (validationError) {
 			return sendValidationError(reply, validationError);
 		}
@@ -204,11 +225,14 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
 		}
 
+		const alts = normalizeMediaAlts(mediaUrls || [], mediaAlts);
+
 		try {
 			const post = await createPost(
 				request.userID!,
 				content || '',
 				mediaUrls || [],
+				alts,
 				options.media,
 				parentPostID,
 				options.userServiceUrl,
@@ -218,7 +242,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 
 			if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
 				await options.vectors.put(post.postID, semantics.embedding, {
-					text: content || '',
+					text: embeddingText(content || '', alts),
 					authorID: request.userID!,
 				});
 			}
@@ -254,13 +278,13 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		Reply: Types['api']['posts']['update']['res'];
 	}>('/:postID', { preHandler: [fastify.authenticate] }, async (request, reply) => {
 		const { postID } = request.params;
-		const { content, mediaUrls } = request.body;
+		const { content, mediaUrls, mediaAlts } = request.body;
 
 		if (postID.length === 0 || postID.length > 64) {
 			return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
 		}
 
-		const validationError = validatePostInput(content, mediaUrls);
+		const validationError = validatePostInput(content, mediaUrls, mediaAlts);
 		if (validationError) {
 			return sendValidationError(reply, validationError);
 		}
@@ -271,6 +295,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return reply;
 		}
 
+		const alts = normalizeMediaAlts(mediaUrls || [], mediaAlts);
 		let post;
 
 		try {
@@ -279,6 +304,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				request.userID!,
 				content,
 				mediaUrls || [],
+				alts,
 				options.media,
 				options.userServiceUrl,
 				semantics.topics,
@@ -298,7 +324,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
 		if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
 			await options.vectors.put(postID, semantics.embedding, {
-				text: content || '',
+				text: embeddingText(content || '', alts),
 				authorID: request.userID!,
 			});
 		}

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { MEDIA_ALT_MAX_LENGTH } from '@the-scroll/types';
 import { isVideoUrl, mediaGridColumns } from '../scripts/media';
 
 /** A file that is still uploading: shown from the local copy until the server has it. */
@@ -12,12 +13,21 @@ export interface PendingUpload {
 
 export interface MediaAttachmentsProps {
 	urls: string[];
+	/** Description of each uploaded file, same order as `urls`. */
+	alts: string[];
+	onAltChange: (index: number, alt: string) => void;
 	pending: PendingUpload[];
 	onRemove: (index: number) => void;
 }
 
 /** The files attached to a post being written: uploaded ones (removable) and those on their way. */
-export function MediaAttachments({ urls, pending, onRemove }: MediaAttachmentsProps) {
+export function MediaAttachments({
+	urls,
+	alts,
+	onAltChange,
+	pending,
+	onRemove,
+}: MediaAttachmentsProps) {
 	const { t } = useTranslation();
 	const total = urls.length + pending.length;
 
@@ -33,32 +43,45 @@ export function MediaAttachments({ urls, pending, onRemove }: MediaAttachmentsPr
 			{urls.map((url, index) => (
 				<div
 					key={url}
-					className='relative overflow-hidden bg-panel border border-line aspect-video'
+					className='flex flex-col gap-1'
 				>
-					{isVideoUrl(url) ? (
-						<video
-							src={url}
-							muted
-							className='w-full h-full object-cover'
-						/>
-					) : (
-						<img
-							src={url}
-							alt=''
-							className='w-full h-full object-cover'
+					<div className='relative overflow-hidden bg-panel border border-line aspect-video'>
+						{isVideoUrl(url) ? (
+							<video
+								src={url}
+								muted
+								className='w-full h-full object-cover'
+							/>
+						) : (
+							<img
+								src={url}
+								alt={alts[index] ?? ''}
+								className='w-full h-full object-cover'
+							/>
+						)}
+						<button
+							type='button'
+							aria-label={t('post.removeAttachment')}
+							onClick={() => onRemove(index)}
+							className='absolute top-2 right-2 p-1 bg-surface/80 hover:bg-surface text-main border border-line transition-colors'
+						>
+							<XMarkIcon
+								className='w-4 h-4'
+								strokeWidth={1.25}
+							/>
+						</button>
+					</div>
+					{!isVideoUrl(url) && (
+						<input
+							type='text'
+							value={alts[index] ?? ''}
+							maxLength={MEDIA_ALT_MAX_LENGTH}
+							onChange={(event) => onAltChange(index, event.target.value)}
+							placeholder={t('post.altPlaceholder')}
+							aria-label={t('post.altLabel')}
+							className='w-full bg-transparent border border-line px-2 py-1 text-xs text-main placeholder:text-muted outline-none focus:border-accent'
 						/>
 					)}
-					<button
-						type='button'
-						aria-label={t('post.removeAttachment')}
-						onClick={() => onRemove(index)}
-						className='absolute top-2 right-2 p-1 bg-surface/80 hover:bg-surface text-main border border-line transition-colors'
-					>
-						<XMarkIcon
-							className='w-4 h-4'
-							strokeWidth={1.25}
-						/>
-					</button>
 				</div>
 			))}
 

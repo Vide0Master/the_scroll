@@ -12,6 +12,9 @@ model Post {
   authorID  String
   content   String
   media     String[] @default([])
+  // Description of each file in `media`, same length and order; empty string when none. Folded
+  // into the embedded text (see `embeddingText`) so a client can search by what an image shows.
+  mediaAlts String[] @default([])
   // Set on a reply: the post it answers (any post, including another reply). A reply is a
   // normal post in every other way: same content rules, media, editing and ownership.
   parentPostID String?

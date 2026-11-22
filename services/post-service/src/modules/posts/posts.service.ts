@@ -92,6 +92,7 @@ export async function createPost(
 	authorID: string,
 	content: string,
 	mediaUrls: string[],
+	mediaAlts: string[],
 	media: MediaUsageClient,
 	parentPostID?: string,
 	userServiceUrl?: string,
@@ -124,6 +125,7 @@ export async function createPost(
 				authorID,
 				content,
 				media: mediaUrls,
+				mediaAlts,
 				parentPostID: parentPostID ?? null,
 				...(topics ? { topics: topicJson(topics) } : {}),
 			},
@@ -213,6 +215,7 @@ interface PostRow {
 	authorID: string;
 	content: string;
 	media: string[];
+	mediaAlts: string[];
 	parentPostID: string | null;
 	deletedAt: Date | null;
 	removedByID: string | null;
@@ -500,6 +503,7 @@ export async function updatePost(
 	authorID: string,
 	content: string,
 	mediaUrls: string[],
+	mediaAlts: string[],
 	media: MediaUsageClient,
 	userServiceUrl?: string,
 	topics?: PostTopic[],
@@ -509,7 +513,12 @@ export async function updatePost(
 	const isUpdated = await prisma.$transaction(async (tx) => {
 		const result = await tx.post.updateMany({
 			where: { postID, authorID, deletedAt: null },
-			data: { content, media: mediaUrls, ...(topics ? { topics: topicJson(topics) } : {}) },
+			data: {
+				content,
+				media: mediaUrls,
+				mediaAlts,
+				...(topics ? { topics: topicJson(topics) } : {}),
+			},
 		});
 
 		if (result.count === 0) {
@@ -544,7 +553,13 @@ export async function deletePost(postID: string, authorID: string, media: MediaU
 	return prisma.$transaction(async (tx) => {
 		const result = await tx.post.updateMany({
 			where: { postID, authorID, deletedAt: null },
-			data: { content: '', media: [], topics: Prisma.DbNull, deletedAt: new Date() },
+			data: {
+				content: '',
+				media: [],
+				mediaAlts: [],
+				topics: Prisma.DbNull,
+				deletedAt: new Date(),
+			},
 		});
 
 		if (result.count === 0) {
@@ -589,6 +604,7 @@ export async function removePostAsModerator(
 			data: {
 				content: '',
 				media: [],
+				mediaAlts: [],
 				topics: Prisma.DbNull,
 				deletedAt: new Date(),
 				removedByID: moderatorID,

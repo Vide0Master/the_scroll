@@ -5,6 +5,8 @@ import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/2
 
 export interface LightboxProps {
 	images: string[];
+	/** Description of each image, same order as `images`. */
+	alts?: string[];
 	index: number;
 	onClose: () => void;
 	onNavigate: (index: number) => void;
@@ -12,7 +14,7 @@ export interface LightboxProps {
 
 // A fullscreen image viewer, separate from Popup: Popup is a fixed max-w-md dialog and doesn't
 // fit a fullscreen viewer. Shares Popup's focus/Esc pattern.
-export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) {
+export function Lightbox({ images, alts, index, onClose, onNavigate }: LightboxProps) {
 	const { t } = useTranslation();
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const hasMultiple = images.length > 1;
@@ -79,7 +81,7 @@ export function Lightbox({ images, index, onClose, onNavigate }: LightboxProps) 
 
 			<img
 				src={images[index]}
-				alt=''
+				alt={alts?.[index] ?? ''}
 				onClick={(event) => event.stopPropagation()}
 				className='max-w-[90vw] max-h-[90vh] object-contain'
 			/>

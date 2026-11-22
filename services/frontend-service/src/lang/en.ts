@@ -209,6 +209,8 @@ export const en = {
 		save: 'Save',
 		placeholder: "What's happening?",
 		attach: 'Add photo or video',
+		altPlaceholder: 'Describe this image (optional)',
+		altLabel: 'Image description',
 		removeAttachment: 'Remove attachment',
 		postButton: 'Post',
 		posting: 'Posting...',

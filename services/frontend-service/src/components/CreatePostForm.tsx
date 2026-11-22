@@ -164,6 +164,8 @@ export function CreatePostForm({
 
 				<MediaAttachments
 					urls={composer.mediaUrls}
+					alts={composer.mediaAlts}
+					onAltChange={composer.setMediaAlt}
 					pending={composer.pending}
 					onRemove={composer.removeMedia}
 				/>

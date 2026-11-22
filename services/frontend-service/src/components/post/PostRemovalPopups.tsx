@@ -14,6 +14,7 @@ const asDeleted = (post: FeedPost, byModerator: boolean): FeedPost => ({
 	author: null,
 	content: '',
 	media: [],
+	mediaAlts: [],
 	isDeleted: true,
 	...(byModerator ? { removedByModerator: true } : {}),
 });

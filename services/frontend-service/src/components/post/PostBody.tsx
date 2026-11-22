@@ -24,8 +24,12 @@ export function PostBody({ post, isOpened }: PostBodyProps) {
 	const { t } = useTranslation();
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-	const { content, media } = post;
+	const { content, media, mediaAlts } = post;
 	const images = media.filter((url) => !isVideoUrl(url));
+	// Same order as `images`: the lightbox shows the description of the image it is on.
+	const imageAlts = media.flatMap((url, index) =>
+		isVideoUrl(url) ? [] : [mediaAlts[index] ?? ''],
+	);
 	const isLong = content.length > FOLD_CHARACTERS || content.split('\n').length > FOLD_LINES;
 	const isFolded = isLong && !isOpened && !isExpanded;
 
@@ -82,7 +86,7 @@ export function PostBody({ post, isOpened }: PostBodyProps) {
 							gridTemplateColumns: `repeat(${mediaGridColumns(media.length)}, minmax(0, 1fr))`,
 						}}
 					>
-						{media.map((url) =>
+						{media.map((url, mediaIndex) =>
 							isVideoUrl(url) ? (
 								<div
 									key={url}
@@ -108,7 +112,7 @@ export function PostBody({ post, isOpened }: PostBodyProps) {
 								>
 									<img
 										src={url}
-										alt=''
+										alt={mediaAlts[mediaIndex] ?? ''}
 										className='w-full h-full object-cover'
 									/>
 								</button>
@@ -120,6 +124,7 @@ export function PostBody({ post, isOpened }: PostBodyProps) {
 			{lightboxIndex !== null && (
 				<Lightbox
 					images={images}
+					alts={imageAlts}
 					index={lightboxIndex}
 					onClose={() => setLightboxIndex(null)}
 					onNavigate={setLightboxIndex}
