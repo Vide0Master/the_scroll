@@ -22,6 +22,9 @@ export interface ProfileHeaderProps {
 	stats: FollowStats | null;
 	/** Follow or unfollow; the profile page owns the request. Omitted for guests. */
 	onToggleFollow?: () => void;
+	/** Block/unblock and mute/unmute; omitted for guests and on one's own profile. */
+	onToggleBlock?: () => void;
+	onToggleMute?: () => void;
 }
 
 export function ProfileHeader({
@@ -29,6 +32,8 @@ export function ProfileHeader({
 	isOwnProfile,
 	stats,
 	onToggleFollow,
+	onToggleBlock,
+	onToggleMute,
 }: ProfileHeaderProps) {
 	const {
 		userName,
@@ -77,7 +82,7 @@ export function ProfileHeader({
 					) : (
 						<Button
 							onClick={onToggleFollow}
-							disabled={!stats}
+							disabled={!stats || stats.isBlockedByMe || stats.hasBlockedMe}
 							className='mt-3'
 						>
 							{t(stats?.isFollowing ? 'profile.unfollow' : 'profile.follow')}
@@ -91,6 +96,34 @@ export function ProfileHeader({
 				{isBanned && (
 					<div className='mt-2 inline-block px-2 py-0.5 border border-red-500 font-mono text-[11px] font-semibold uppercase tracking-wider text-red-500'>
 						{t('profile.blocked')}
+					</div>
+				)}
+				{stats?.isBlockedByMe && (
+					<div className='mt-2 text-sm text-muted'>{t('profile.youBlocked')}</div>
+				)}
+				{stats?.hasBlockedMe && (
+					<div className='mt-2 text-sm text-muted'>{t('profile.blockedYou')}</div>
+				)}
+				{!isOwnProfile && stats && (onToggleMute || onToggleBlock) && (
+					<div className='mt-2 flex gap-4 font-mono text-xs lowercase text-muted'>
+						{onToggleMute && (
+							<button
+								type='button'
+								onClick={onToggleMute}
+								className='bg-none border-none p-0 font-mono hover:underline cursor-pointer'
+							>
+								[{t(stats.isMutedByMe ? 'profile.unmute' : 'profile.mute')}]
+							</button>
+						)}
+						{onToggleBlock && (
+							<button
+								type='button'
+								onClick={onToggleBlock}
+								className='bg-none border-none p-0 font-mono hover:underline cursor-pointer'
+							>
+								[{t(stats.isBlockedByMe ? 'profile.unblock' : 'profile.block')}]
+							</button>
+						)}
 					</div>
 				)}
 				{joined && (

@@ -13,6 +13,10 @@ function sendResult(reply: FastifyReply, result: FollowResult) {
 		return reply.code(400).send(failResponse('self', 'You cannot follow yourself.'));
 	}
 
+	if (result === 'blocked') {
+		return reply.code(403).send(failResponse('blocked', 'You cannot follow this account.'));
+	}
+
 	return reply.code(200).send(okResponse());
 }
 

@@ -8,6 +8,7 @@ import { accountRoutes } from './modules/account/account.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { followsRoutes } from './modules/follows/follows.routes';
+import { blocksRoutes } from './modules/blocks/blocks.routes';
 import { notificationsRoutes } from './modules/notifications/notifications.routes';
 import { internalRoutes } from './modules/notifications/internal.routes';
 import { settingsRoutes } from './modules/settings/settings.routes';
@@ -33,6 +34,7 @@ export async function buildApp() {
 	await fastify.register(usersRoutes, { prefix: '/users' });
 	await fastify.register(accountRoutes, { prefix: '/users', media });
 	await fastify.register(followsRoutes, { prefix: '/users' });
+	await fastify.register(blocksRoutes, { prefix: '/users' });
 	await fastify.register(notificationsRoutes, { prefix: '/notifications' });
 	await fastify.register(internalRoutes, { prefix: '/internal' });
 	await fastify.register(settingsRoutes, { prefix: '/users' });

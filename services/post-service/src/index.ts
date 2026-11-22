@@ -50,7 +50,13 @@ const service = await createMicroservice({
 		{
 			prefix: '/posts',
 			plugin: async (instance) => {
-				await instance.register(postsRoutes, { userServiceUrl, media, notifier, vectors });
+				await instance.register(postsRoutes, {
+					userServiceUrl,
+					internalToken: process.env.INTERNAL_API_TOKEN,
+					media,
+					notifier,
+					vectors,
+				});
 			},
 		},
 	],

@@ -125,6 +125,17 @@ export function prependToList<T>(key: string, item: T, getID: (item: T) => strin
 	}
 }
 
+/**
+ * Marks every kept list as out of date, so the next time one is shown it loads afresh (what is
+ * on screen stays until then). For changes that alter which posts a person sees everywhere,
+ * like blocking or muting somebody.
+ */
+export function forgetAllLists() {
+	for (const [key, state] of lists) {
+		lists.set(key, { ...state, at: 0 });
+	}
+}
+
 /** Where the named list was last scrolled to (0 for one never seen). */
 export const scrollPositionOf = (key: string) => lists.get(key)?.scrollY ?? 0;
 

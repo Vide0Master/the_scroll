@@ -41,6 +41,11 @@ model User {
     sessions       Session[]
     passwordResets PasswordReset[]
 
+    blocking Block[] @relation("Blocker")
+    blockedBy Block[] @relation("Blocked")
+    muting   Mute[]  @relation("Muter")
+    mutedBy  Mute[]  @relation("Muted")
+
     following     Follow[]       @relation("Follower")
     followers     Follow[]       @relation("Followee")
     notifications Notification[] @relation("Recipient")
@@ -144,4 +149,32 @@ model Notification {
 
     @@index([recipientID, createdAt(sort: Desc)])
     @@index([recipientID, readAt])
+}
+
+// "blockerID does not want to deal with blockedID": neither can follow, reply to or notify the
+// other, following in both directions is dropped, and each side's posts leave the other's lists.
+// Both ends live in this database, so plain relations.
+model Block {
+    blockerID String
+    blockedID String
+    createdAt DateTime @default(now())
+    blocker   User     @relation("Blocker", fields: [blockerID], references: [userID], onDelete: Cascade)
+    blocked   User     @relation("Blocked", fields: [blockedID], references: [userID], onDelete: Cascade)
+
+    @@id([blockerID, blockedID])
+    @@index([blockedID])
+}
+
+// "muterID does not want to see mutedID": a quiet version of a block, one way and invisible to the
+// muted person. Their posts leave the muter's lists and nothing from them reaches the muter's
+// notifications; they can still follow and reply.
+model Mute {
+    muterID   String
+    mutedID   String
+    createdAt DateTime @default(now())
+    muter     User     @relation("Muter", fields: [muterID], references: [userID], onDelete: Cascade)
+    muted     User     @relation("Muted", fields: [mutedID], references: [userID], onDelete: Cascade)
+
+    @@id([muterID, mutedID])
+    @@index([mutedID])
 }

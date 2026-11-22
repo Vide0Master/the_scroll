@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireInternalToken } from '@the-scroll/backend-core';
 import { config } from '../../config/env';
 import { failResponse, okResponse } from '../../lib/response';
+import { isBlockedEitherWay } from '../blocks/blocks.service';
 import { createNotification } from './notifications.service';
 
 const batchSchema = z.strictObject({
@@ -39,6 +40,24 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 			await Promise.allSettled(parsed.data.items.map((item) => createNotification(item)));
 
 			return reply.code(200).send(okResponse());
+		},
+	);
+
+	// Is there a block between these two accounts, in either direction? For replies in post-service.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.get<{ Querystring: { a?: string; b?: string } }>(
+		'/blocks/check',
+		{ preHandler: [requireInternalToken(config.internalApiToken)] },
+		async (request, reply) => {
+			const { a, b } = request.query;
+
+			if (!a || !b || a.length > 64 || b.length > 64) {
+				return reply
+					.code(400)
+					.send(failResponse('malformed', 'Two account ids are needed.'));
+			}
+
+			return reply.code(200).send(okResponse({ isBlocked: await isBlockedEitherWay(a, b) }));
 		},
 	);
 };

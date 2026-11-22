@@ -425,11 +425,12 @@ export async function getFeed(
 	authorIDs?: string[],
 	viewerID?: string | null,
 	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
 ) {
 	const rows = await prisma.post.findMany({
 		where: {
 			deletedAt: null,
-			...(authorIDs ? { authorID: { in: authorIDs } } : {}),
+			authorID: { ...(authorIDs ? { in: authorIDs } : {}), notIn: hiddenAuthorIDs },
 			...(after ?? {}),
 		},
 		take: limit + 1,
@@ -449,8 +450,11 @@ export async function getPostsByIDs(
 	ids: string[],
 	userServiceUrl?: string,
 	viewerID?: string | null,
+	hiddenAuthorIDs: string[] = [],
 ) {
-	const rows = await prisma.post.findMany({ where: { postID: { in: ids }, deletedAt: null } });
+	const rows = await prisma.post.findMany({
+		where: { postID: { in: ids }, deletedAt: null, authorID: { notIn: hiddenAuthorIDs } },
+	});
 	const byID = new Map(rows.map((row) => [row.postID, row]));
 	const ordered = ids.flatMap((id) => byID.get(id) ?? []);
 
@@ -500,9 +504,10 @@ export async function getReplies(
 	userServiceUrl?: string,
 	viewerID?: string | null,
 	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
 ) {
 	const rows = await prisma.post.findMany({
-		where: { parentPostID: postID, ...(after ?? {}) },
+		where: { parentPostID: postID, authorID: { notIn: hiddenAuthorIDs }, ...(after ?? {}) },
 		take: limit + 1,
 		orderBy: [{ createdAt: 'asc' }, { postID: 'asc' }],
 	});
@@ -660,10 +665,12 @@ export async function searchPosts(
 	userServiceUrl?: string,
 	viewerID?: string | null,
 	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
 ) {
 	const rows = await prisma.post.findMany({
 		where: {
 			deletedAt: null,
+			authorID: { notIn: hiddenAuthorIDs },
 			...(after ?? {}),
 			// eslint-disable-next-line @typescript-eslint/naming-convention
 			AND: [
@@ -710,9 +717,15 @@ export async function getPostsByHashtag(
 	userServiceUrl?: string,
 	viewerID?: string | null,
 	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
 ) {
 	const rows = await prisma.post.findMany({
-		where: { deletedAt: null, tags: { some: { tag } }, ...(after ?? {}) },
+		where: {
+			deletedAt: null,
+			tags: { some: { tag } },
+			authorID: { notIn: hiddenAuthorIDs },
+			...(after ?? {}),
+		},
 		take: limit + 1,
 		orderBy: [{ createdAt: 'desc' }, { postID: 'desc' }],
 	});
@@ -746,6 +759,12 @@ export async function getPostsByAuthor(
 	return pageOf(rows, limit, (page) =>
 		decoratePosts(page, { withAuthors: false, userServiceUrl, viewerID }),
 	);
+}
+
+/** Author of a post, or null when it does not exist. */
+export async function getPostAuthorID(postID: string): Promise<string | null> {
+	const post = await prisma.post.findUnique({ where: { postID }, select: { authorID: true } });
+	return post?.authorID ?? null;
 }
 
 const REMOVAL_BATCH = 50;

@@ -11,7 +11,8 @@ import { Tabs } from '../../../elements/Tabs';
 import { useCurrentUser } from '../../../providers/AuthContext';
 import { useToast } from '../../../providers/ToastContext';
 import { api, getApiError, isProfileNotFound } from '../../../scripts/api';
-import { usePostList } from '../../../scripts/useInfiniteList';
+import { forgetAllLists, usePostList } from '../../../scripts/useInfiniteList';
+import { BlockPopup } from '../../../components/profile/BlockPopup';
 
 type ProfileTab = 'posts' | 'replies' | 'media';
 
@@ -155,6 +156,31 @@ export default function Profile() {
 		}
 	};
 
+	const [isConfirmingBlock, setIsConfirmingBlock] = useState(false);
+
+	// Blocking or muting changes which posts show up everywhere, so kept lists load afresh next time.
+	const changeRelation = async (
+		loadedStats: FollowStats | null,
+		change: Partial<FollowStats>,
+		request: () => Promise<unknown>,
+		doneMessage: string,
+	) => {
+		const current = statsOverride?.forUserName === userName ? statsOverride.stats : loadedStats;
+
+		if (!current) {
+			return;
+		}
+
+		try {
+			await request();
+			setStatsOverride({ forUserName: userName, stats: { ...current, ...change } });
+			forgetAllLists();
+			show({ kind: 'success', message: doneMessage });
+		} catch {
+			show({ kind: 'error', message: t('toast.relationFailed') });
+		}
+	};
+
 	const title =
 		view?.status === 'ready'
 			? view.profile.visibleName || view.profile.userName
@@ -185,6 +211,57 @@ export default function Profile() {
 								: view.stats
 						}
 						onToggleFollow={() => toggleFollow(view.stats)}
+						onToggleBlock={currentUser ? () => setIsConfirmingBlock(true) : undefined}
+						onToggleMute={
+							currentUser
+								? () => {
+										const now =
+											statsOverride?.forUserName === userName
+												? statsOverride.stats
+												: view.stats;
+
+										void changeRelation(
+											view.stats,
+											{ isMutedByMe: !now?.isMutedByMe },
+											() =>
+												now?.isMutedByMe
+													? api.follows.unmute(userName)
+													: api.follows.mute(userName),
+											t(now?.isMutedByMe ? 'toast.unmuted' : 'toast.muted'),
+										);
+									}
+								: undefined
+						}
+					/>
+					<BlockPopup
+						userName={view.profile.userName}
+						isBlocked={
+							(statsOverride?.forUserName === userName
+								? statsOverride.stats
+								: view.stats
+							)?.isBlockedByMe ?? false
+						}
+						isOpen={isConfirmingBlock}
+						onClose={() => setIsConfirmingBlock(false)}
+						onConfirm={() => {
+							const now =
+								statsOverride?.forUserName === userName
+									? statsOverride.stats
+									: view.stats;
+							setIsConfirmingBlock(false);
+
+							void changeRelation(
+								view.stats,
+								now?.isBlockedByMe
+									? { isBlockedByMe: false }
+									: { isBlockedByMe: true, isFollowing: false },
+								() =>
+									now?.isBlockedByMe
+										? api.follows.unblock(userName)
+										: api.follows.block(userName),
+								t(now?.isBlockedByMe ? 'toast.unblocked' : 'toast.blockedUser'),
+							);
+						}}
 					/>
 
 					{/* Likes have no feature behind them yet. */}

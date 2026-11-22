@@ -19,7 +19,7 @@ test.describe('following', () => {
 	}) => {
 		expect((await userApi.put(followUrl(otherAccount.userName))).status()).toBe(200);
 
-		expect(await stats(userApi, otherAccount.userName)).toEqual({
+		expect(await stats(userApi, otherAccount.userName)).toMatchObject({
 			followerCount: 1,
 			followingCount: 0,
 			isFollowing: true,

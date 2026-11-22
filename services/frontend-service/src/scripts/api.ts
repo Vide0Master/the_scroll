@@ -149,6 +149,35 @@ export const api = {
 			);
 			return response.data;
 		},
+		block: async (userName: string) => {
+			const response = await apiClient.put<Types['api']['follows']['block']['res']>(
+				`/users/${encodeURIComponent(userName)}/block`,
+			);
+			return response.data;
+		},
+		unblock: async (userName: string) => {
+			const response = await apiClient.delete<Types['api']['follows']['unblock']['res']>(
+				`/users/${encodeURIComponent(userName)}/block`,
+			);
+			return response.data;
+		},
+		mute: async (userName: string) => {
+			const response = await apiClient.put<Types['api']['follows']['mute']['res']>(
+				`/users/${encodeURIComponent(userName)}/mute`,
+			);
+			return response.data;
+		},
+		unmute: async (userName: string) => {
+			const response = await apiClient.delete<Types['api']['follows']['unmute']['res']>(
+				`/users/${encodeURIComponent(userName)}/mute`,
+			);
+			return response.data;
+		},
+		blocks: async () => {
+			const response =
+				await apiClient.get<Types['api']['follows']['blocks']['res']>('/users/me/blocks');
+			return response.data;
+		},
 		stats: async (userName: string) => {
 			const response = await apiClient.get<Types['api']['follows']['stats']['res']>(
 				`/users/${encodeURIComponent(userName)}/follow-stats`,

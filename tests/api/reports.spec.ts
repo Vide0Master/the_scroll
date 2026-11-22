@@ -1,10 +1,9 @@
 import type { APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { prisma as postDb } from '../../services/post-service/src/lib/prisma';
-import { createAccount, deleteAccount, type TestAccount } from '../support/accounts';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
-import { setRoles, signIn } from '../support/session';
+import { leave, person } from '../support/people';
 
 const postsUrl = `${API_URL}/posts`;
 const queueUrl = `${postsUrl}/admin/reports`;
@@ -13,23 +12,6 @@ async function create(api: APIRequestContext, content: string) {
 	return (await (await api.post(postsUrl, { data: { content } })).json()).post as {
 		postID: string;
 	};
-}
-
-/** A throwaway signed-in account (its own roles, its own report allowance). */
-async function person(
-	playwright: Parameters<typeof signIn>[0],
-	roles: Parameters<typeof setRoles>[1] = [],
-) {
-	const account = await createAccount();
-	await setRoles(account, roles);
-	return { account, api: await signIn(playwright, account) };
-}
-
-async function leave(...people: { account: TestAccount; api: APIRequestContext }[]) {
-	for (const { account, api } of people) {
-		await api.dispose();
-		await deleteAccount(account);
-	}
 }
 
 const queued = async (moderator: APIRequestContext) =>

@@ -237,6 +237,10 @@ export interface FollowStats {
 	followingCount: number;
 	/** Whether the viewer follows this account (false for guests). */
 	isFollowing: boolean;
+	/** The viewer blocked this account / this account blocked the viewer / the viewer muted it. */
+	isBlockedByMe: boolean;
+	hasBlockedMe: boolean;
+	isMutedByMe: boolean;
 }
 
 /** An account as the admin panel lists it; `email` is only sent to admins. */
@@ -481,6 +485,19 @@ export interface Types {
 		follows: {
 			follow: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
 			unfollow: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
+			block: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
+			unblock: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
+			mute: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
+			unmute: { res: { success: boolean; errorDetails?: BaseErrorResponse } };
+			/** The accounts the viewer blocked and muted, for the lists in Settings. */
+			blocks: {
+				res: {
+					success: boolean;
+					blocked?: AuthorProfile[];
+					muted?: AuthorProfile[];
+					errorDetails?: BaseErrorResponse;
+				};
+			};
 			stats: {
 				res: { success: boolean; stats?: FollowStats; errorDetails?: BaseErrorResponse };
 			};

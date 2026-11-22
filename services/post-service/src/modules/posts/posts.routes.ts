@@ -9,6 +9,7 @@ import {
 } from '@the-scroll/backend-core';
 import { validateUserSessionViaService } from '../../lib/authValidator';
 import { fetchFollowingIDs } from '../../lib/following';
+import { fetchHiddenIDs, isBlockedBetween } from '../../lib/relations';
 import type { Notifier } from '../../lib/notifier';
 import type { VectorClient } from '../../lib/vectors';
 import { batchSchema, semanticsSchema } from './semantics';
@@ -33,6 +34,7 @@ import {
 	cursorFilter,
 	dismissReports,
 	getFeed,
+	getPostAuthorID,
 	getReportedPosts,
 	getModerationPosts,
 	getPostByID,
@@ -68,6 +70,8 @@ const reportLimiter = createRateLimiter({ max: 20, windowMs: 60 * 60 * 1000 });
 
 export interface PostsRoutesOptions {
 	userServiceUrl: string;
+	/** Shared secret for calls to user-service's /internal routes. */
+	internalToken?: string;
 	media: MediaUsageClient;
 	notifier: Notifier;
 	vectors: VectorClient;
@@ -193,6 +197,12 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		return parsed.data;
 	};
 
+	// Accounts whose posts this viewer does not want in lists; nobody for a guest.
+	const hiddenOf = async (request: FastifyRequest): Promise<string[]> => {
+		const token = request.cookies.accessToken;
+		return token ? fetchHiddenIDs(options.userServiceUrl, token) : [];
+	};
+
 	// Listings are public, but a signed-in viewer also learns which posts they liked. A missing or
 	// stale session just means "nobody": it must not turn a public read into a 401.
 	const viewerOf = async (request: FastifyRequest): Promise<string | null> => {
@@ -235,6 +245,24 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		}
 
 		const alts = normalizeMediaAlts(mediaUrls || [], mediaAlts);
+
+		// Nobody replies across a block, whoever blocked whom.
+		const parentAuthorID = parentPostID ? await getPostAuthorID(parentPostID) : null;
+
+		if (
+			parentAuthorID &&
+			parentAuthorID !== request.userID &&
+			(await isBlockedBetween(
+				options.userServiceUrl,
+				options.internalToken,
+				request.userID!,
+				parentAuthorID,
+			))
+		) {
+			return reply
+				.code(403)
+				.send(failResponse('blocked', 'You cannot reply to this account.'));
+		}
 
 		try {
 			const post = await createPost(
@@ -489,6 +517,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			parsed.data.ids,
 			options.userServiceUrl,
 			await viewerOf(request),
+			await hiddenOf(request),
 		);
 
 		return reply.code(200).send(okResponse({ posts }));
@@ -556,6 +585,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				options.userServiceUrl,
 				await viewerOf(request),
 				after,
+				await hiddenOf(request),
 			);
 
 			return reply.code(200).send(page);
@@ -694,6 +724,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				options.userServiceUrl,
 				await viewerOf(request),
 				after,
+				await hiddenOf(request),
 			);
 
 			return reply.code(200).send(page);
@@ -744,6 +775,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				options.userServiceUrl,
 				await viewerOf(request),
 				after,
+				await hiddenOf(request),
 			);
 
 			return reply.code(200).send(page);
@@ -792,6 +824,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				authorIDs,
 				request.userID ?? (await viewerOf(request)),
 				after,
+				await hiddenOf(request),
 			);
 
 			return reply.code(200).send(page);

@@ -57,6 +57,7 @@ const areas = [
 		],
 	},
 	{ name: 'roles', files: ['api/roles.spec.ts', 'e2e/roles.spec.ts'] },
+	{ name: 'blocks', files: ['api/blocks.spec.ts', 'e2e/blocks.spec.ts'] },
 	{ name: 'profile-editor', files: ['api/profile.spec.ts', 'e2e/profile-editor.spec.ts'] },
 	{ name: 'settings', files: ['api/settings.spec.ts', 'e2e/settings.spec.ts'] },
 	{

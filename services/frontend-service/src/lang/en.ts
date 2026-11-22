@@ -95,6 +95,11 @@ export const en = {
 		cancel: 'Cancel',
 	},
 	toast: {
+		muted: 'Muted',
+		unmuted: 'Unmuted',
+		blockedUser: 'Blocked',
+		unblocked: 'Unblocked',
+		relationFailed: 'Could not do that. Try again.',
 		reported: 'Report sent. Thank you',
 		region: 'Notices',
 		close: 'Dismiss',
@@ -308,10 +313,22 @@ export const en = {
 	settings: {
 		title: 'Settings',
 		sections: {
+			blocked: 'Blocked and muted',
 			profile: 'My profile',
 			theme: 'Theme',
 			notifications: 'Notifications',
 			account: 'Account',
+		},
+		blocked: {
+			blockedTitle: 'Blocked',
+			blockedHint:
+				'You do not see their posts and they do not see yours. Neither can follow or reply.',
+			blockedEmpty: 'Nobody is blocked.',
+			mutedTitle: 'Muted',
+			mutedHint:
+				'You do not see their posts or notifications. They do not know, and can still follow and reply.',
+			mutedEmpty: 'Nobody is muted.',
+			loadError: 'Could not load the lists. Try again later.',
 		},
 		account: {
 			passwordTitle: 'Password',
@@ -370,6 +387,20 @@ export const en = {
 		summer: 'Summer',
 	},
 	profile: {
+		mute: 'mute',
+		unmute: 'unmute',
+		block: 'block',
+		unblock: 'unblock',
+		youBlocked: 'You blocked this account.',
+		blockedYou: 'This account blocked you.',
+		blockTitle: 'Block @{{name}}?',
+		blockHint:
+			'You will not see each other’s posts in lists, you cannot follow or reply to each other, and any follows between you end. They are not told.',
+		blockConfirm: 'Block',
+		unblockTitle: 'Unblock @{{name}}?',
+		unblockHint:
+			'You can follow and reply to each other again. Follows that ended do not come back.',
+		unblockConfirm: 'Unblock',
 		blocked: 'Blocked',
 		unfollow: 'Unfollow',
 		joined: 'Joined {{date}}',

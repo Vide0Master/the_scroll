@@ -40,7 +40,13 @@ test.describe('settings menu', () => {
 
 		await expect(userPage.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
 		const menu = userPage.getByRole('navigation', { name: 'Settings' });
-		await expect(menu.getByRole('link')).toHaveText(['My profile', 'Theme', 'Notifications']);
+		await expect(menu.getByRole('link')).toHaveText([
+			'My profile',
+			'Theme',
+			'Notifications',
+			'Blocked and muted',
+			'Account',
+		]);
 
 		await menu.getByRole('link', { name: 'Theme' }).click();
 

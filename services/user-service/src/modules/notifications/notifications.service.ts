@@ -1,6 +1,7 @@
 import type { NotificationItem, NotificationType } from '@the-scroll/types';
 import { hub, notificationChannel } from '../../lib/realtime';
 import { prisma } from '../../lib/prisma';
+import { hasMuted, isBlockedEitherWay } from '../blocks/blocks.service';
 
 const actorSelect = { userID: true, userName: true, visibleName: true, avatarUrl: true } as const;
 const LIST_LIMIT = 50;
@@ -45,6 +46,14 @@ export async function createNotification(input: NewNotification): Promise<Notifi
 	const { recipientID, actorID, type, postID } = input;
 
 	if (recipientID === actorID) {
+		return null;
+	}
+
+	// Nothing reaches a person from someone they blocked or muted, or who blocked them.
+	if (
+		(await isBlockedEitherWay(recipientID, actorID)) ||
+		(await hasMuted(recipientID, actorID))
+	) {
 		return null;
 	}
 
