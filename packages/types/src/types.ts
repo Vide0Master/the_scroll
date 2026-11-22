@@ -294,6 +294,19 @@ export interface Types {
 				req: Record<string, never>;
 				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
+			/** Always answers success for a well-formed email, whether or not an account has it. */
+			forgot: {
+				req: { email: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			reset: {
+				req: { token: string; password: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
+			changePassword: {
+				req: { currentPassword: string; newPassword: string };
+				res: { success: boolean; retryAfter?: number; errorDetails?: BaseErrorResponse };
+			};
 			user: {
 				req: { userName: string };
 				res: {

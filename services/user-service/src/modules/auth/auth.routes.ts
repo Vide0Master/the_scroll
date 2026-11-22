@@ -13,8 +13,16 @@ import {
 	authenticateUser,
 	createSession,
 	deleteSession,
+	requestPasswordReset,
+	resetPassword,
 } from './auth.service';
-import { registerSchema, pendingIdSchema, verifySchema } from './auth.schemas';
+import {
+	forgotSchema,
+	registerSchema,
+	pendingIdSchema,
+	resetSchema,
+	verifySchema,
+} from './auth.schemas';
 import { failResponse, okResponse } from '../../lib/response';
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -304,6 +312,44 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 			return reply.code(200).send(okResponse());
 		},
 	);
+
+	// The same answer whether or not the address belongs to an account.
+	fastify.post('/forgot', { preHandler: limitByIp }, async (request, reply) => {
+		const parsed = forgotSchema.safeParse(request.body);
+
+		if (!parsed.success) {
+			return reply
+				.code(400)
+				.send(failResponse('malformed', 'Request is missing a valid email.'));
+		}
+
+		try {
+			await requestPasswordReset(parsed.data.email);
+		} catch (error) {
+			// Logged, not reported: telling the caller would reveal whether the account exists.
+			request.log.error(error);
+		}
+
+		return reply.code(200).send(okResponse());
+	});
+
+	fastify.post('/reset', { preHandler: limitByIp }, async (request, reply) => {
+		const parsed = resetSchema.safeParse(request.body);
+
+		if (!parsed.success) {
+			return reply
+				.code(400)
+				.send(failResponse('malformed', 'Request is missing a token or a valid password.'));
+		}
+
+		if (!(await resetPassword(parsed.data.token, parsed.data.password))) {
+			return reply
+				.code(410)
+				.send(failResponse('invalidToken', 'The link is invalid, used or has expired.'));
+		}
+
+		return reply.code(200).send(okResponse());
+	});
 
 	// Ends the session behind the cookie and forgets the cookie. Needs no valid session: a stale
 	// one must still be able to clear itself.

@@ -3,6 +3,8 @@ import AuthLayout from './layouts/auth/AuthLayout';
 import Register from './layouts/auth/Register';
 import Login from './layouts/auth/Login';
 import Verify from './layouts/auth/Verify';
+import Forgot from './layouts/auth/Forgot';
+import Reset from './layouts/auth/Reset';
 import MainLayout from './layouts/main/MainLayout';
 import NotFound from './layouts/NotFound';
 import Scroll from './layouts/main/Scroll';
@@ -23,6 +25,7 @@ import {
 } from './layouts/main/admin/AdminSections';
 import Notifications from './layouts/main/notifications/Notifications';
 import NotificationSettings from './layouts/main/settings/NotificationSettings';
+import AccountSettings from './layouts/main/settings/AccountSettings';
 import Search from './layouts/main/search/Search';
 import Bench from './layouts/Bench';
 
@@ -40,6 +43,7 @@ export const router = createBrowserRouter([
 					{ path: 'profile', element: <ProfileSettings /> },
 					{ path: 'theme', element: <ThemeSettings /> },
 					{ path: 'notifications', element: <NotificationSettings /> },
+					{ path: 'account', element: <AccountSettings /> },
 				],
 			},
 			{ path: '/u/:userName', element: <Profile /> },
@@ -76,6 +80,8 @@ export const router = createBrowserRouter([
 			{ path: 'register', element: <Register /> },
 			{ path: 'login', element: <Login /> },
 			{ path: 'verify', element: <Verify /> },
+			{ path: 'forgot', element: <Forgot /> },
+			{ path: 'reset', element: <Reset /> },
 		],
 	},
 	{ path: '/bench', element: <Bench /> },

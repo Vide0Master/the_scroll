@@ -38,7 +38,8 @@ model User {
 
     createdAt DateTime @default(now())
 
-    sessions Session[]
+    sessions       Session[]
+    passwordResets PasswordReset[]
 
     following     Follow[]       @relation("Follower")
     followers     Follow[]       @relation("Followee")
@@ -57,6 +58,19 @@ model Session {
     expiresAt DateTime?
 }
 
+
+// A link for choosing a new password. Only the hash of the token is stored; a link works once and
+// for an hour, and asking again replaces the earlier one.
+model PasswordReset {
+    id        String   @id @default(uuid())
+    userID    String
+    user      User     @relation(fields: [userID], references: [userID], onDelete: Cascade)
+    tokenHash String   @unique
+    expiresAt DateTime
+    createdAt DateTime @default(now())
+
+    @@index([userID])
+}
 
 enum MailStatus {
     PENDING

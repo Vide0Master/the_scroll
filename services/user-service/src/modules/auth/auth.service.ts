@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { hash, compareToHash } from '../../lib/bcrypt';
-import { sendVerificationEmail } from '../../lib/mailer';
+import { sendPasswordResetEmail, sendVerificationEmail } from '../../lib/mailer';
 import { config } from '../../config/env';
 import { MailStatus } from '../../../prisma/generated/prisma/client';
 
@@ -9,6 +9,8 @@ const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const CONFIRMED_RETENTION_MS = 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_SENDS = 5;
+const RESET_TTL_MS = 60 * 60 * 1000;
+const RESET_COOLDOWN_MS = 60 * 1000;
 
 function hashToken(token: string) {
 	return createHash('sha256').update(token).digest('hex');
@@ -267,4 +269,93 @@ export async function createSession(userID: string) {
 	return prisma.session.create({
 		data: { userID },
 	});
+}
+
+/**
+ * Mails a reset link when an active account has this email, and says nothing either way, so the
+ * answer cannot be used to find out who is registered. A new link replaces the earlier one, and
+ * one is sent at most once a minute per account.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+	const user = await prisma.user.findFirst({
+		where: { email: { equals: email, mode: 'insensitive' } },
+	});
+
+	if (!user || user.bannedAt) {
+		return;
+	}
+
+	const last = await prisma.passwordReset.findFirst({
+		where: { userID: user.userID },
+		orderBy: { createdAt: 'desc' },
+	});
+
+	if (last && last.createdAt.getTime() + RESET_COOLDOWN_MS > Date.now()) {
+		return;
+	}
+
+	const token = generateToken();
+
+	await prisma.$transaction([
+		prisma.passwordReset.deleteMany({ where: { userID: user.userID } }),
+		prisma.passwordReset.create({
+			data: {
+				userID: user.userID,
+				tokenHash: hashToken(token),
+				expiresAt: new Date(Date.now() + RESET_TTL_MS),
+			},
+		}),
+	]);
+
+	const url = `${config.appPublicUrl}/auth/reset?token=${encodeURIComponent(token)}`;
+	const result = await sendPasswordResetEmail(user.email, url);
+
+	if (!result.ok) {
+		console.error('Password reset email was not sent:', result.error);
+	}
+}
+
+/**
+ * Sets the new password behind a valid, unused link and ends every session of the account, so
+ * whoever had the old password is signed out. False for an unknown, used or expired link.
+ */
+export async function resetPassword(token: string, passwordPlain: string): Promise<boolean> {
+	const reset = await prisma.passwordReset.findUnique({ where: { tokenHash: hashToken(token) } });
+
+	if (!reset || reset.expiresAt < new Date()) {
+		return false;
+	}
+
+	const passwordHash = await hash(passwordPlain);
+
+	await prisma.$transaction([
+		prisma.user.update({ where: { userID: reset.userID }, data: { password: passwordHash } }),
+		prisma.passwordReset.deleteMany({ where: { userID: reset.userID } }),
+		prisma.session.deleteMany({ where: { userID: reset.userID } }),
+	]);
+
+	return true;
+}
+
+/** Change of password by a signed-in person who knows the current one; other sessions end. */
+export async function changePassword(
+	userID: string,
+	currentPlain: string,
+	newPlain: string,
+	keepSessionID: string,
+): Promise<'ok' | 'wrongPassword'> {
+	const user = await prisma.user.findUnique({ where: { userID } });
+
+	if (!user || !(await compareToHash(currentPlain, user.password))) {
+		return 'wrongPassword';
+	}
+
+	const passwordHash = await hash(newPlain);
+
+	await prisma.$transaction([
+		prisma.user.update({ where: { userID }, data: { password: passwordHash } }),
+		prisma.session.deleteMany({ where: { userID, sessionID: { not: keepSessionID } } }),
+	]);
+
+	return 'ok';
 }

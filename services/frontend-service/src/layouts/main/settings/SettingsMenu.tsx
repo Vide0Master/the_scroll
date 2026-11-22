@@ -5,7 +5,7 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { useCurrentUser } from '../../../providers/AuthContext';
 import { useLogout } from '../../../scripts/useLogout';
 
-const SETTINGS_SECTIONS = ['profile', 'theme', 'notifications'] as const;
+const SETTINGS_SECTIONS = ['profile', 'theme', 'notifications', 'account'] as const;
 
 export default function SettingsMenu() {
 	const { t } = useTranslation();

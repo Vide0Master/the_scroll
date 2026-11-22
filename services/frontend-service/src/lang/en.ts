@@ -14,6 +14,21 @@ export const en = {
 			repeatPassword: 'Repeat password',
 			button: 'Register',
 		},
+		forgot: {
+			link: 'Forgot your password?',
+			tab: 'Reset password',
+			hint: 'Enter the email of your account and we will send a link to choose a new password.',
+			button: 'Send the link',
+			sent: 'If an account has this email, a link to choose a new password is on its way.',
+		},
+		reset: {
+			tab: 'New password',
+			password: 'New password',
+			button: 'Save the password',
+			done: 'The password is changed. Log in with the new one.',
+			invalid: 'This link is invalid, was already used or has expired.',
+			askAgain: 'Ask for a new link',
+		},
 		guest: {
 			login: 'Log in',
 			register: 'Create account',
@@ -266,6 +281,16 @@ export const en = {
 			profile: 'My profile',
 			theme: 'Theme',
 			notifications: 'Notifications',
+			account: 'Account',
+		},
+		account: {
+			passwordTitle: 'Password',
+			passwordHint: 'Changing it signs you out everywhere else.',
+			current: 'Current password',
+			new: 'New password',
+			change: 'Change password',
+			changed: 'Password changed',
+			wrongPassword: 'The current password is wrong',
 		},
 		notifyToasts: 'Pop-ups for new activity',
 		notifyToastsHint:

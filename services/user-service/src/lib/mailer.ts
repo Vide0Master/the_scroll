@@ -32,23 +32,39 @@ export async function verifyMailer(log: (message: string) => void) {
 	}
 }
 
-function buildHtml(url: string) {
+interface LinkMail {
+	to: string;
+	url: string;
+	subject: string;
+	title: string;
+	intro: string;
+	button: string;
+	/** What the plain-text part says before the link. */
+	text: string;
+	/** Shown under the button: why the person got this and that it is safe to ignore. */
+	ignore: string;
+	devLabel: string;
+}
+
+function buildHtml({ url, title, intro, button, ignore }: LinkMail) {
 	return `<div style="font-family:sans-serif;max-width:480px;margin:auto">
-<h2>Confirm your email</h2>
-<p>Press the button to finish creating your The Scroll account.</p>
-<p><a href="${url}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:8px">Confirm email</a></p>
+<h2>${title}</h2>
+<p>${intro}</p>
+<p><a href="${url}" style="display:inline-block;padding:10px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:8px">${button}</a></p>
 <p style="color:#64748b;font-size:13px">If the button does not work, open this link:<br>${url}</p>
-<p style="color:#64748b;font-size:13px">If you did not register, just ignore this email.</p>
+<p style="color:#64748b;font-size:13px">${ignore}</p>
 </div>`;
 }
 
-export async function sendVerificationEmail(to: string, url: string): Promise<MailResult> {
+async function sendLinkMail(mail: LinkMail): Promise<MailResult> {
+	const { to, url } = mail;
+
 	if (!transporter) {
 		if (config.isProd) {
 			return { ok: false, error: 'Mail transport is not configured.' };
 		}
 
-		console.log(`[dev mail] verification link for ${to}: ${url}`);
+		console.log(`[dev mail] ${mail.devLabel} for ${to}: ${url}`);
 		return { ok: true };
 	}
 
@@ -56,9 +72,9 @@ export async function sendVerificationEmail(to: string, url: string): Promise<Ma
 		const info = await transporter.sendMail({
 			from: config.smtp.from,
 			to,
-			subject: 'Confirm your email - The Scroll',
-			text: `Confirm your email to finish registration: ${url}`,
-			html: buildHtml(url),
+			subject: mail.subject,
+			text: `${mail.text} ${url}`,
+			html: buildHtml(mail),
 		});
 
 		if (info.rejected.length > 0 || !info.accepted.includes(to)) {
@@ -67,7 +83,35 @@ export async function sendVerificationEmail(to: string, url: string): Promise<Ma
 
 		return { ok: true };
 	} catch (error) {
-		console.error('Failed to send verification email:', error);
+		console.error(`Failed to send ${mail.devLabel}:`, error);
 		return { ok: false, error: 'Could not send the email. Try again later.' };
 	}
+}
+
+export function sendVerificationEmail(to: string, url: string): Promise<MailResult> {
+	return sendLinkMail({
+		to,
+		url,
+		subject: 'Confirm your email - The Scroll',
+		title: 'Confirm your email',
+		intro: 'Press the button to finish creating your The Scroll account.',
+		button: 'Confirm email',
+		text: 'Confirm your email to finish registration:',
+		ignore: 'If you did not register, just ignore this email.',
+		devLabel: 'verification link',
+	});
+}
+
+export function sendPasswordResetEmail(to: string, url: string): Promise<MailResult> {
+	return sendLinkMail({
+		to,
+		url,
+		subject: 'Reset your password - The Scroll',
+		title: 'Choose a new password',
+		intro: 'Press the button to choose a new password for your The Scroll account. The link works once and for one hour.',
+		button: 'Choose a new password',
+		text: 'Choose a new password:',
+		ignore: 'If you did not ask for this, ignore this email: your password stays as it is.',
+		devLabel: 'password reset link',
+	});
 }

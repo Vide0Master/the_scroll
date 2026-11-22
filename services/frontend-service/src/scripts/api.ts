@@ -85,6 +85,27 @@ export const api = {
 			);
 			return response.data;
 		},
+		forgot: async (email: string) => {
+			const response = await apiClient.post<Types['api']['auth']['forgot']['res']>(
+				'/auth/forgot',
+				{ email },
+			);
+			return response.data;
+		},
+		reset: async (data: Types['api']['auth']['reset']['req']) => {
+			const response = await apiClient.post<Types['api']['auth']['reset']['res']>(
+				'/auth/reset',
+				data,
+			);
+			return response.data;
+		},
+		changePassword: async (data: Types['api']['auth']['changePassword']['req']) => {
+			const response = await apiClient.put<Types['api']['auth']['changePassword']['res']>(
+				'/users/me/password',
+				data,
+			);
+			return response.data;
+		},
 		logout: async () => {
 			const response =
 				await apiClient.post<Types['api']['auth']['logout']['res']>('/auth/logout');

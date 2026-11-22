@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import type { Types } from '@the-scroll/types';
 import { useCurrentUser } from '../../providers/AuthContext';
@@ -91,6 +91,13 @@ export function LoginForm() {
 			>
 				{isSubmitting ? '...' : t('auth.login.button')}
 			</Button>
+
+			<Link
+				to='/auth/forgot'
+				className='font-mono text-xs uppercase tracking-wide text-muted hover:text-accent'
+			>
+				{t('auth.forgot.link')}
+			</Link>
 		</form>
 	);
 }

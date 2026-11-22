@@ -4,6 +4,7 @@ import cookiePlugin from './plugins/cookie';
 import corsPlugin from './plugins/cors';
 import authPlugin from './plugins/auth';
 import { authRoutes } from './modules/auth/auth.routes';
+import { accountRoutes } from './modules/account/account.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { followsRoutes } from './modules/follows/follows.routes';
@@ -25,6 +26,7 @@ export async function buildApp() {
 	await fastify.register(authRoutes, { prefix: '/auth' });
 	await fastify.register(adminRoutes, { prefix: '/users/admin' });
 	await fastify.register(usersRoutes, { prefix: '/users' });
+	await fastify.register(accountRoutes, { prefix: '/users' });
 	await fastify.register(followsRoutes, { prefix: '/users' });
 	await fastify.register(notificationsRoutes, { prefix: '/notifications' });
 	await fastify.register(internalRoutes, { prefix: '/internal' });
