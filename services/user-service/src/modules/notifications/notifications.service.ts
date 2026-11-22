@@ -59,14 +59,14 @@ export async function createNotification(input: NewNotification): Promise<Notifi
 
 	// A like of the same post (or a follow) that is still unread is not repeated: like, unlike and
 	// like again must not fill the list.
-	if (type === 'FOLLOW' || type === 'LIKE') {
+	if (type === 'FOLLOW' || type === 'LIKE' || type === 'REPOST') {
 		const existing = await prisma.notification.findFirst({
 			where: {
 				recipientID,
 				actorID,
 				type,
 				readAt: null,
-				...(type === 'LIKE' ? { postID } : {}),
+				...(type === 'LIKE' || type === 'REPOST' ? { postID } : {}),
 			},
 			select: { id: true },
 		});

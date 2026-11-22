@@ -12,7 +12,7 @@ test.describe('profile', () => {
 		await page.goto(`/u/${account.userName}`);
 
 		await expect(page.getByRole('heading', { name: account.userName, level: 2 })).toBeVisible();
-		await expect(page.getByRole('tab', { name: 'Posts' })).toHaveAttribute(
+		await expect(page.getByRole('tab', { name: 'Posts', exact: true })).toHaveAttribute(
 			'aria-selected',
 			'true',
 		);

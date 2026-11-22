@@ -328,6 +328,25 @@ export const api = {
 			);
 			return response.data;
 		},
+		repost: async (postID: string) => {
+			const response = await apiClient.put<Types['api']['posts']['repost']['res']>(
+				`/posts/${postID}/repost`,
+			);
+			return response.data;
+		},
+		unrepost: async (postID: string) => {
+			const response = await apiClient.delete<Types['api']['posts']['unrepost']['res']>(
+				`/posts/${postID}/repost`,
+			);
+			return response.data;
+		},
+		reposts: async (userID: string, cursor?: string) => {
+			const response = await apiClient.get<Types['api']['posts']['reposts']['res']>(
+				`/posts/reposts/${userID}`,
+				{ params: { cursor } },
+			);
+			return response.data;
+		},
 		search: async (q: string, cursor?: string) => {
 			const response = await apiClient.get<Types['api']['posts']['search']['res']>(
 				'/posts/search',

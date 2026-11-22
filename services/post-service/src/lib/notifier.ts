@@ -3,7 +3,7 @@ import { INTERNAL_TOKEN_HEADER } from '@the-scroll/backend-core';
 export interface PostNotification {
 	recipientID: string;
 	actorID: string;
-	type: 'REPLY' | 'MENTION' | 'LIKE';
+	type: 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST';
 	postID: string;
 }
 

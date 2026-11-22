@@ -34,6 +34,7 @@ model Post {
   likes     PostLike[]
   views     PostView[]
   bookmarks Bookmark[]
+  reposts   Repost[]
   reports   Report[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -133,4 +134,17 @@ model Bookmark {
 
   @@id([postID, userID])
   @@index([userID])
+}
+
+// "This account shares the post": a plain relation, counted on the card and listed on the
+// reposter's profile. It does not put anything into feeds (those come from the client model and
+// the vector search). `userID` references user-service, never a foreign key.
+model Repost {
+  postID    String
+  userID    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postID], references: [postID], onDelete: Cascade)
+
+  @@id([postID, userID])
+  @@index([userID, createdAt(sort: Desc)])
 }

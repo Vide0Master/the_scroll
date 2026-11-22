@@ -116,5 +116,38 @@ export function usePostReactions(
 		}
 	};
 
-	return { articleRef, isLiking, toggleLike, toggleBookmark };
+	const toggleRepost = async () => {
+		if (!user || user.userID === post.authorID) {
+			return;
+		}
+
+		const was = post.repostedByMe;
+		setPost((current) => ({
+			...current,
+			repostedByMe: !was,
+			repostCount: Math.max(0, current.repostCount + (was ? -1 : 1)),
+		}));
+
+		try {
+			const response = await (was
+				? api.posts.unrepost(post.postID)
+				: api.posts.repost(post.postID));
+
+			if (typeof response.repostCount === 'number') {
+				const repostCount = response.repostCount;
+				setPost((current) => ({ ...current, repostCount }));
+			}
+
+			forgetAllLists();
+		} catch {
+			setPost((current) => ({
+				...current,
+				repostedByMe: was,
+				repostCount: Math.max(0, current.repostCount + (was ? 1 : -1)),
+			}));
+			show({ kind: 'error', message: t('toast.repostFailed') });
+		}
+	};
+
+	return { articleRef, isLiking, toggleLike, toggleBookmark, toggleRepost };
 }

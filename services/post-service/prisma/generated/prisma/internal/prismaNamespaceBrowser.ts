@@ -56,7 +56,8 @@ export const ModelName = {
   PostLike: 'PostLike',
   PostView: 'PostView',
   Report: 'Report',
-  Bookmark: 'Bookmark'
+  Bookmark: 'Bookmark',
+  Repost: 'Repost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -150,6 +151,15 @@ export const BookmarkScalarFieldEnum = {
 } as const
 
 export type BookmarkScalarFieldEnum = (typeof BookmarkScalarFieldEnum)[keyof typeof BookmarkScalarFieldEnum]
+
+
+export const RepostScalarFieldEnum = {
+  postID: 'postID',
+  userID: 'userID',
+  createdAt: 'createdAt'
+} as const
+
+export type RepostScalarFieldEnum = (typeof RepostScalarFieldEnum)[keyof typeof RepostScalarFieldEnum]
 
 
 export const SortOrder = {

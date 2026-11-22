@@ -117,6 +117,7 @@ export const en = {
 		linkCopied: 'Link copied',
 		copyFailed: 'Could not copy the link',
 		likeFailed: 'Could not update the like. Try again.',
+		repostFailed: 'Could not update the repost. Try again.',
 		bookmarkFailed: 'Could not update the bookmark. Try again.',
 		deleted: 'Post deleted',
 		removed: 'Post removed',
@@ -146,6 +147,7 @@ export const en = {
 		markAll: 'Mark all as read',
 		like: '{{name}} liked your post',
 		likeMany: '{{name}} and {{n}} more liked your post',
+		repost: '{{name}} reposted your post',
 		empty: 'Nothing here yet.',
 		loginRequired: 'Log in to see your notifications.',
 		loadError: 'Could not load notifications. Try again later.',
@@ -225,6 +227,7 @@ export const en = {
 	post: {
 		reply: 'Reply',
 		repost: 'Repost',
+		unrepost: 'Reposted',
 		like: 'Like',
 		unlike: 'Unlike',
 		bookmark: 'Save',
@@ -421,12 +424,14 @@ export const en = {
 		follow: 'Follow',
 		noPosts: 'No posts yet.',
 		noReplies: 'No replies yet.',
+		noReposts: 'No reposts yet.',
 		noMedia: 'No photos or videos yet.',
 		tabs: {
 			posts: 'Posts',
 			replies: 'Replies',
 			media: 'Media',
 			likes: 'Likes',
+			reposts: 'Reposts',
 		},
 	},
 	profileEditor: {

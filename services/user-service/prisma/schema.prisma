@@ -132,6 +132,7 @@ enum NotificationType {
     REPLY
     MENTION
     LIKE
+    REPOST
 }
 
 // Something that happened to `recipient` because of `actor`. postID points into post-service

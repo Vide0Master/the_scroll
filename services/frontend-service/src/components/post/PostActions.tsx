@@ -18,6 +18,7 @@ export interface PostActionsProps {
 	onReply: () => void;
 	onLike: () => void;
 	onBookmark: () => void;
+	onRepost: () => void;
 	onShare: () => void;
 	onEdit: () => void;
 	onDelete: () => void;
@@ -35,6 +36,7 @@ export function PostActions({
 	onReply,
 	onLike,
 	onBookmark,
+	onRepost,
 	onShare,
 	onEdit,
 	onDelete,
@@ -53,13 +55,17 @@ export function PostActions({
 				[{t('post.reply')}
 				{post.replyCount > 0 ? ` ${post.replyCount}` : ''}]
 			</button>
-			{/* Repost is still a mock. */}
+			{/* Not offered on one's own post: there is nothing to share with oneself. */}
 			<button
 				type='button'
-				disabled
-				className={inertClass}
+				disabled={!isSignedIn || isOwnPost}
+				aria-pressed={post.repostedByMe}
+				data-action='repost'
+				onClick={onRepost}
+				className={`${isSignedIn && !isOwnPost ? actionClass : inertClass} ${post.repostedByMe ? 'text-accent' : ''}`}
 			>
-				[{t('post.repost')}]
+				[{t(post.repostedByMe ? 'post.unrepost' : 'post.repost')}
+				{post.repostCount > 0 ? ` ${post.repostCount}` : ''}]
 			</button>
 			<button
 				type='button'

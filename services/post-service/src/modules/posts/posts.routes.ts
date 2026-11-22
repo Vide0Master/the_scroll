@@ -34,6 +34,9 @@ import {
 	addBookmark,
 	cursorFilter,
 	getBookmarks,
+	getReposts,
+	repostPost,
+	unrepostPost,
 	removeBookmark,
 	dismissReports,
 	getFeed,
@@ -714,6 +717,82 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			return reply.code(200).send(okResponse({}));
 		},
 	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.put<{ Params: { postID: string } }>(
+		'/:postID/repost',
+		{ preHandler: [fastify.authenticate] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			const result = await repostPost(postID, request.userID!, options.notifier);
+
+			if (result === 'notFound') {
+				return reply.code(404).send(failResponse('postNotFound', 'Post not found.'));
+			}
+
+			return result === 'ownPost'
+				? reply.code(400).send(failResponse('ownPost', 'You cannot repost your own post.'))
+				: reply.code(200).send(okResponse({ repostCount: result }));
+		},
+	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.delete<{ Params: { postID: string } }>(
+		'/:postID/repost',
+		{ preHandler: [fastify.authenticate] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			const repostCount = await unrepostPost(postID, request.userID!);
+
+			return repostCount === null
+				? reply.code(404).send(failResponse('postNotFound', 'Post not found.'))
+				: reply.code(200).send(okResponse({ repostCount }));
+		},
+	);
+
+	// Public like the other listings; two path segments, so it cannot be taken for a post id.
+	fastify.get<{
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		Params: { userID: string };
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		Querystring: { limit?: string; cursor?: string };
+	}>('/reposts/:userID', async (request, reply) => {
+		const { userID } = request.params;
+
+		if (userID.length === 0 || userID.length > 64) {
+			return reply
+				.code(400)
+				.send(failResponse('malformedAuthorID', 'Author id is missing or too long.'));
+		}
+
+		const limit = Math.min(Math.max(Number(request.query.limit) || 30, 1), 50);
+		const after = request.query.cursor ? cursorFilter(request.query.cursor) : undefined;
+
+		if (after === null) {
+			return reply.code(400).send(failResponse('invalidCursor', 'The cursor is not valid.'));
+		}
+
+		const page = await getReposts(
+			userID,
+			limit,
+			options.userServiceUrl,
+			await viewerOf(request),
+			after,
+			await hiddenOf(request),
+		);
+
+		return reply.code(200).send(okResponse(page));
+	});
 
 	fastify.get<{
 		// eslint-disable-next-line @typescript-eslint/naming-convention

@@ -14,7 +14,7 @@ import { api, getApiError, isProfileNotFound } from '../../../scripts/api';
 import { forgetAllLists, usePostList } from '../../../scripts/useInfiniteList';
 import { BlockPopup } from '../../../components/profile/BlockPopup';
 
-type ProfileTab = 'posts' | 'replies' | 'media';
+type ProfileTab = 'posts' | 'replies' | 'media' | 'reposts';
 
 type ProfileUser = NonNullable<Types['api']['auth']['user']['res']['userData']>;
 
@@ -51,7 +51,7 @@ async function loadProfile(userName: string): Promise<ProfileState> {
 
 interface ProfilePostsProps {
 	profile: ProfileUser;
-	kind: 'posts' | 'replies';
+	kind: 'posts' | 'replies' | 'reposts';
 	asMedia: boolean;
 }
 
@@ -59,7 +59,9 @@ interface ProfilePostsProps {
 function ProfilePosts({ profile, kind, asMedia }: ProfilePostsProps) {
 	const { t } = useTranslation();
 	const list = usePostList(`profile:${profile.userID}:${kind}`, (cursor) =>
-		api.posts.getByAuthor(profile.userID, kind, cursor),
+		kind === 'reposts'
+			? api.posts.reposts(profile.userID, cursor)
+			: api.posts.getByAuthor(profile.userID, kind, cursor),
 	);
 	const author = {
 		userID: profile.userID,
@@ -91,7 +93,13 @@ function ProfilePosts({ profile, kind, asMedia }: ProfilePostsProps) {
 		<PostList
 			list={list}
 			decorate={(post) => ({ ...post, author })}
-			emptyText={t(kind === 'posts' ? 'profile.noPosts' : 'profile.noReplies')}
+			emptyText={t(
+				kind === 'posts'
+					? 'profile.noPosts'
+					: kind === 'replies'
+						? 'profile.noReplies'
+						: 'profile.noReposts',
+			)}
 			errorText={t('profile.loadError')}
 		/>
 	);
@@ -272,15 +280,18 @@ export default function Profile() {
 							{ id: 'posts', label: t('profile.tabs.posts') },
 							{ id: 'replies', label: t('profile.tabs.replies') },
 							{ id: 'media', label: t('profile.tabs.media') },
+							{ id: 'reposts', label: t('profile.tabs.reposts') },
 							{ id: 'likes', label: t('profile.tabs.likes'), disabled: true },
 						]}
 					/>
 
 					{/* Each tab pages its own list; the media grid reuses the posts list. */}
 					<ProfilePosts
-						key={`${view.profile.userID}:${activeTab === 'replies' ? 'replies' : 'posts'}`}
+						key={`${view.profile.userID}:${activeTab === 'replies' || activeTab === 'reposts' ? activeTab : 'posts'}`}
 						profile={view.profile}
-						kind={activeTab === 'replies' ? 'replies' : 'posts'}
+						kind={
+							activeTab === 'replies' || activeTab === 'reposts' ? activeTab : 'posts'
+						}
 						asMedia={activeTab === 'media'}
 					/>
 				</>

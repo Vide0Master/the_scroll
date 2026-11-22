@@ -51,3 +51,8 @@ export type Report = Prisma.ReportModel
  * 
  */
 export type Bookmark = Prisma.BookmarkModel
+/**
+ * Model Repost
+ * 
+ */
+export type Repost = Prisma.RepostModel

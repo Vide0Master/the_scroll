@@ -36,7 +36,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 	const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 	const [isReporting, setIsReporting] = useState(false);
-	const { articleRef, isLiking, toggleLike, toggleBookmark } = usePostReactions(
+	const { articleRef, isLiking, toggleLike, toggleBookmark, toggleRepost } = usePostReactions(
 		post,
 		setPost,
 		user,
@@ -167,6 +167,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					onReply={() => navigate(postPath(post.postID), { state: { focusReply: true } })}
 					onLike={toggleLike}
 					onBookmark={toggleBookmark}
+					onRepost={toggleRepost}
 					onReport={() => setIsReporting(true)}
 					onShare={handleShare}
 					onEdit={() => setIsEditing(true)}

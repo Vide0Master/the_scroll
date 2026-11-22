@@ -39,14 +39,18 @@ const areas = [
 	{ name: 'navigation', files: 'e2e/navigation.spec.ts' },
 	{ name: 'users', files: ['api/users.spec.ts', 'e2e/profile.spec.ts'] },
 	{ name: 'bookmarks', files: ['api/bookmarks.spec.ts', 'e2e/bookmarks.spec.ts'] },
+	{ name: 'reposts', files: ['api/reposts.spec.ts', 'e2e/reposts.spec.ts'] },
 	{ name: 'popularity', files: ['api/popularity.spec.ts', 'e2e/popularity.spec.ts'] },
 	{ name: 'search', files: ['api/search.spec.ts', 'e2e/search.spec.ts'] },
 	{ name: 'qol', files: 'e2e/qol.spec.ts' },
 	{
 		name: 'notifications',
-		files: ['api/follows.spec.ts', 'api/notifications.spec.ts',
+		files: [
+			'api/follows.spec.ts',
+			'api/notifications.spec.ts',
 			'api/like-notifications.spec.ts',
-			'e2e/notifications.spec.ts'],
+			'e2e/notifications.spec.ts',
+		],
 	},
 	{
 		name: 'moderation',
@@ -74,7 +78,18 @@ const areas = [
 	{ name: 'replies', files: ['api/replies.spec.ts', 'e2e/replies.spec.ts'] },
 	{ name: 'entities', files: ['api/entities.spec.ts', 'e2e/entities.spec.ts'] },
 	{ name: 'media', files: 'api/media.spec.ts' },
-	{ name: 'vectors', files: ['api/vectors.spec.ts', 'api/post-semantics.spec.ts', 'api/vector-integrity.spec.ts', 'api/vector-enforce.spec.ts', 'e2e/embedding.spec.ts', 'e2e/for-you.spec.ts', 'api/limits.spec.ts'] },
+	{
+		name: 'vectors',
+		files: [
+			'api/vectors.spec.ts',
+			'api/post-semantics.spec.ts',
+			'api/vector-integrity.spec.ts',
+			'api/vector-enforce.spec.ts',
+			'e2e/embedding.spec.ts',
+			'e2e/for-you.spec.ts',
+			'api/limits.spec.ts',
+		],
+	},
 	{ name: 'cache', files: 'api/cache.spec.ts' },
 	{ name: 'media-lifecycle', files: 'api/media-lifecycle.spec.ts' },
 ];

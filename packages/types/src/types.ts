@@ -153,6 +153,9 @@ export interface FeedPost {
 	likedByMe: boolean;
 	/** The viewer saved it (private); always false without a session. */
 	bookmarkedByMe: boolean;
+	repostCount: number;
+	/** The viewer reposted it; always false without a session. */
+	repostedByMe: boolean;
 	/** Distinct signed-in accounts that saw it (not the author). */
 	viewCount: number;
 	/** Deleted: `content` is empty and `media` has no files. */
@@ -214,7 +217,7 @@ export interface UserMetrics {
 	follows: number;
 }
 
-export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE';
+export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST';
 
 /** One entry of a user's notification list. `postID` is the reply or the post that mentions them. */
 export interface NotificationItem {
@@ -444,6 +447,25 @@ export interface Types {
 			unbookmark: {
 				req: { postID: string };
 				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			/** Shares someone else's post on the session account's profile; idempotent. */
+			repost: {
+				req: { postID: string };
+				res: { success: boolean; repostCount?: number; errorDetails?: BaseErrorResponse };
+			};
+			unrepost: {
+				req: { postID: string };
+				res: { success: boolean; repostCount?: number; errorDetails?: BaseErrorResponse };
+			};
+			/** Posts an account reposted, newest post first. */
+			reposts: {
+				req: { authorID: string; cursor?: string };
+				res: {
+					success: boolean;
+					posts?: FeedPost[];
+					nextCursor?: string;
+					errorDetails?: BaseErrorResponse;
+				};
 			};
 			/** The session account's saved posts, newest post first, paged by `cursor`. */
 			bookmarks: {

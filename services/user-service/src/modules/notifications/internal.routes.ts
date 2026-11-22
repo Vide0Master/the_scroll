@@ -12,7 +12,7 @@ const batchSchema = z.strictObject({
 			z.strictObject({
 				recipientID: z.string().min(1).max(64),
 				actorID: z.string().min(1).max(64),
-				type: z.enum(['REPLY', 'MENTION', 'LIKE']),
+				type: z.enum(['REPLY', 'MENTION', 'LIKE', 'REPOST']),
 				postID: z.string().min(1).max(64),
 			}),
 		)

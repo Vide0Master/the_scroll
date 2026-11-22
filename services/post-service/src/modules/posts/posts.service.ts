@@ -262,53 +262,76 @@ async function decoratePosts(
 
 	const postIDs = posts.map((post) => post.postID);
 
-	const [counts, parents, mentionRows, likeRows, viewRows, myLikes, myBookmarks] =
-		await Promise.all([
-			prisma.post.groupBy({
-				by: ['parentPostID'],
-				where: { parentPostID: { in: posts.map((post) => post.postID) } },
-				// eslint-disable-next-line @typescript-eslint/naming-convention
-				_count: { _all: true },
-			}),
-			parentIDs.length
-				? prisma.post.findMany({
-						where: { postID: { in: parentIDs } },
-						select: { postID: true, authorID: true, deletedAt: true },
-					})
-				: [],
-			prisma.postMention.findMany({
-				where: { postID: { in: posts.map((post) => post.postID) } },
-				select: { postID: true, userName: true },
-			}),
-			prisma.postLike.groupBy({
-				by: ['postID'],
-				where: { postID: { in: postIDs } },
-				// eslint-disable-next-line @typescript-eslint/naming-convention
-				_count: { postID: true },
-			}),
-			prisma.postView.groupBy({
-				by: ['postID'],
-				where: { postID: { in: postIDs } },
-				// eslint-disable-next-line @typescript-eslint/naming-convention
-				_count: { postID: true },
-			}),
-			options.viewerID
-				? prisma.postLike.findMany({
-						where: { postID: { in: postIDs }, userID: options.viewerID },
-						select: { postID: true },
-					})
-				: [],
-			options.viewerID
-				? prisma.bookmark.findMany({
-						where: { postID: { in: postIDs }, userID: options.viewerID },
-						select: { postID: true },
-					})
-				: [],
-		]);
+	const [
+		counts,
+		parents,
+		mentionRows,
+		likeRows,
+		viewRows,
+		myLikes,
+		myBookmarks,
+		repostRows,
+		myReposts,
+	] = await Promise.all([
+		prisma.post.groupBy({
+			by: ['parentPostID'],
+			where: { parentPostID: { in: posts.map((post) => post.postID) } },
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			_count: { _all: true },
+		}),
+		parentIDs.length
+			? prisma.post.findMany({
+					where: { postID: { in: parentIDs } },
+					select: { postID: true, authorID: true, deletedAt: true },
+				})
+			: [],
+		prisma.postMention.findMany({
+			where: { postID: { in: posts.map((post) => post.postID) } },
+			select: { postID: true, userName: true },
+		}),
+		prisma.postLike.groupBy({
+			by: ['postID'],
+			where: { postID: { in: postIDs } },
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			_count: { postID: true },
+		}),
+		prisma.postView.groupBy({
+			by: ['postID'],
+			where: { postID: { in: postIDs } },
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			_count: { postID: true },
+		}),
+		options.viewerID
+			? prisma.postLike.findMany({
+					where: { postID: { in: postIDs }, userID: options.viewerID },
+					select: { postID: true },
+				})
+			: [],
+		options.viewerID
+			? prisma.bookmark.findMany({
+					where: { postID: { in: postIDs }, userID: options.viewerID },
+					select: { postID: true },
+				})
+			: [],
+		prisma.repost.groupBy({
+			by: ['postID'],
+			where: { postID: { in: postIDs } },
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			_count: { postID: true },
+		}),
+		options.viewerID
+			? prisma.repost.findMany({
+					where: { postID: { in: postIDs }, userID: options.viewerID },
+					select: { postID: true },
+				})
+			: [],
+	]);
 
 	const likeCounts = new Map(likeRows.map((row) => [row.postID, row._count.postID]));
 	const viewCounts = new Map(viewRows.map((row) => [row.postID, row._count.postID]));
 	const likedByViewer = new Set(myLikes.map((row) => row.postID));
+	const repostCounts = new Map(repostRows.map((row) => [row.postID, row._count.postID]));
+	const repostedByViewer = new Set(myReposts.map((row) => row.postID));
 	const bookmarkedByViewer = new Set(myBookmarks.map((row) => row.postID));
 
 	const mentionsByPost = new Map<string, string[]>();
@@ -355,6 +378,8 @@ async function decoratePosts(
 			likeCount: isDeleted ? 0 : (likeCounts.get(post.postID) ?? 0),
 			likedByMe: !isDeleted && likedByViewer.has(post.postID),
 			bookmarkedByMe: !isDeleted && bookmarkedByViewer.has(post.postID),
+			repostCount: isDeleted ? 0 : (repostCounts.get(post.postID) ?? 0),
+			repostedByMe: !isDeleted && repostedByViewer.has(post.postID),
 			viewCount: isDeleted ? 0 : (viewCounts.get(post.postID) ?? 0),
 			replyTo: post.parentPostID
 				? {
@@ -496,6 +521,80 @@ export async function addBookmark(postID: string, userID: string): Promise<boole
 
 export async function removeBookmark(postID: string, userID: string): Promise<void> {
 	await prisma.bookmark.deleteMany({ where: { postID, userID } });
+}
+
+/** Posts `userID` reposted (live ones only), newest post first, like every other list. */
+export async function getReposts(
+	userID: string,
+	limit: number,
+	userServiceUrl?: string,
+	viewerID?: string | null,
+	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
+) {
+	const rows = await prisma.post.findMany({
+		where: {
+			deletedAt: null,
+			authorID: { notIn: hiddenAuthorIDs },
+			reposts: { some: { userID } },
+			...(after ?? {}),
+		},
+		take: limit + 1,
+		orderBy: [{ createdAt: 'desc' }, { postID: 'desc' }],
+	});
+
+	return pageOf(rows, limit, (page) =>
+		decoratePosts(page, { withAuthors: true, userServiceUrl, viewerID }),
+	);
+}
+
+/**
+ * Reposts a live post of someone else (again is a no-op) and tells its author once. Answers the
+ * new count, or why not: the post is missing/deleted, or it is the account's own.
+ */
+export async function repostPost(
+	postID: string,
+	userID: string,
+	notifier?: Notifier,
+): Promise<number | 'notFound' | 'ownPost'> {
+	const post = await prisma.post.findUnique({
+		where: { postID },
+		select: { deletedAt: true, authorID: true },
+	});
+
+	if (!post || post.deletedAt) {
+		return 'notFound';
+	}
+
+	if (post.authorID === userID) {
+		return 'ownPost';
+	}
+
+	const { count } = await prisma.repost.createMany({
+		data: [{ postID, userID }],
+		skipDuplicates: true,
+	});
+
+	if (count > 0) {
+		// Not awaited: the answer must not wait for user-service.
+		void notifier?.send([
+			{ recipientID: post.authorID, actorID: userID, type: 'REPOST', postID },
+		]);
+	}
+
+	return prisma.repost.count({ where: { postID } });
+}
+
+/** Takes the repost back (again is a no-op); null when the post does not exist. */
+export async function unrepostPost(postID: string, userID: string): Promise<number | null> {
+	const post = await prisma.post.findUnique({ where: { postID }, select: { postID: true } });
+
+	if (!post) {
+		return null;
+	}
+
+	await prisma.repost.deleteMany({ where: { postID, userID } });
+	return prisma.repost.count({ where: { postID } });
 }
 
 export async function getPostsByIDs(
@@ -853,6 +952,7 @@ export async function removeAuthorData(
 		prisma.postLike.deleteMany({ where: { userID: authorID } }),
 		prisma.postView.deleteMany({ where: { userID: authorID } }),
 		prisma.bookmark.deleteMany({ where: { userID: authorID } }),
+		prisma.repost.deleteMany({ where: { userID: authorID } }),
 		prisma.postMention.deleteMany({ where: { userID: authorID } }),
 	]);
 }
