@@ -201,6 +201,34 @@ export const api = {
 		},
 	},
 
+	messages: {
+		list: async () => {
+			const response =
+				await apiClient.get<Types['api']['messages']['list']['res']>('/messages');
+			return response.data;
+		},
+		thread: async (userName: string, cursor?: string) => {
+			const response = await apiClient.get<Types['api']['messages']['thread']['res']>(
+				`/messages/with/${encodeURIComponent(userName)}`,
+				{ params: { cursor } },
+			);
+			return response.data;
+		},
+		send: async (userName: string, content: string) => {
+			const response = await apiClient.post<Types['api']['messages']['send']['res']>(
+				`/messages/with/${encodeURIComponent(userName)}`,
+				{ content },
+			);
+			return response.data;
+		},
+		read: async (userName: string) => {
+			const response = await apiClient.post<Types['api']['messages']['read']['res']>(
+				`/messages/with/${encodeURIComponent(userName)}/read`,
+			);
+			return response.data;
+		},
+	},
+
 	admin: {
 		metrics: async () => {
 			const response =

@@ -219,6 +219,25 @@ export interface UserMetrics {
 
 export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST';
 
+/** Longest direct message, in characters. */
+export const MESSAGE_MAX_LENGTH = 2000;
+
+/** One direct message; `isRead` is whether the other person opened it. */
+export interface DirectMessage {
+	id: string;
+	senderID: string;
+	content: string;
+	createdAt: string;
+	isRead: boolean;
+}
+
+/** One row of the inbox: who, the newest message, and how many of theirs are unread. */
+export interface ConversationSummary {
+	with: AuthorProfile;
+	lastMessage: DirectMessage;
+	unreadCount: number;
+}
+
 /** One entry of a user's notification list. `postID` is the reply or the post that mentions them. */
 export interface NotificationItem {
 	id: string;
@@ -556,6 +575,40 @@ export interface Types {
 			/** Without `ids` everything is marked read; with them only those notifications. */
 			readAll: {
 				req: { ids?: string[] };
+				res: { success: boolean; unreadCount?: number; errorDetails?: BaseErrorResponse };
+			};
+		};
+		messages: {
+			list: {
+				res: {
+					success: boolean;
+					conversations?: ConversationSummary[];
+					unreadCount?: number;
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** The newest messages with one account, oldest first; `cursor` pages further back. */
+			thread: {
+				req: { cursor?: string };
+				res: {
+					success: boolean;
+					with?: AuthorProfile;
+					messages?: DirectMessage[];
+					nextCursor?: string;
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			send: {
+				req: { content: string };
+				res: {
+					success: boolean;
+					message?: DirectMessage;
+					retryAfter?: number;
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** Marks everything the other person sent in this thread as read. */
+			read: {
 				res: { success: boolean; unreadCount?: number; errorDetails?: BaseErrorResponse };
 			};
 		};

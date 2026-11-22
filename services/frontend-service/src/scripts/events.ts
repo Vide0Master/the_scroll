@@ -1,4 +1,4 @@
-import type { FeedPost, NotificationItem } from '@the-scroll/types';
+import type { AuthorProfile, DirectMessage, FeedPost, NotificationItem } from '@the-scroll/types';
 
 // A tiny typed layer over `window` events: components far apart (the side-nav composer and the
 // open feed, the live stream and the notifications page) talk without importing each other.
@@ -20,3 +20,8 @@ export const postCreated = bus<FeedPost>('scroll:post-created');
 
 /** A live notification arrived over the stream. */
 export const notificationArrived = bus<NotificationItem>('scroll:notification');
+
+/** A direct message arrived over the stream, with who sent it. */
+export const messageArrived = bus<{ from: AuthorProfile; message: DirectMessage }>(
+	'scroll:message',
+);

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { NotificationItem } from '@the-scroll/types';
+import type { AuthorProfile, DirectMessage, NotificationItem } from '@the-scroll/types';
 import { api } from '../scripts/api';
 import { useTranslation } from 'react-i18next';
-import { notificationArrived } from '../scripts/events';
+import { messageArrived, notificationArrived } from '../scripts/events';
 import { describeNotification, notificationPath } from '../scripts/notifications';
 import { useToast } from './ToastContext';
 import { useCurrentUser } from './AuthContext';
@@ -36,6 +36,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 	const { user } = useCurrentUser();
 	const userID = user?.userID;
 	const [unreadCount, setUnreadCount] = useState(0);
+	const [unreadMessages, setUnreadMessages] = useState(0);
 	const { t } = useTranslation();
 	const { show, areEventToastsEnabled } = useToast();
 	const markRead = useCallback(async (ids: string[]) => {
@@ -67,9 +68,38 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 		const source = new EventSource('/api/notifications/stream');
 
 		source.addEventListener('unread', (event) => {
-			setUnreadCount(
-				(JSON.parse((event as MessageEvent).data) as { unreadCount: number }).unreadCount,
-			);
+			const data = JSON.parse((event as MessageEvent).data) as {
+				unreadCount: number;
+				unreadMessages?: number;
+			};
+
+			setUnreadCount(data.unreadCount);
+			setUnreadMessages(data.unreadMessages ?? 0);
+		});
+		source.addEventListener('message', (event) => {
+			const incoming = JSON.parse((event as MessageEvent).data) as {
+				from: AuthorProfile;
+				message: DirectMessage;
+			};
+			const path = `/messages/${incoming.from.userName}`;
+			const isOpen = window.location.pathname.toLowerCase() === path.toLowerCase();
+
+			// An open thread reads it itself and answers with the true count.
+			if (!isOpen) {
+				setUnreadMessages((count) => count + 1);
+			}
+
+			messageArrived.emit(incoming);
+
+			if (!isOpen && live.current.areEventToastsEnabled) {
+				live.current.show({
+					kind: 'event',
+					message: live.current.t('messages.toast', {
+						name: incoming.from.visibleName || incoming.from.userName,
+					}),
+					to: path,
+				});
+			}
 		});
 		source.addEventListener('notification', (event) => {
 			const item = JSON.parse((event as MessageEvent).data) as NotificationItem;
@@ -103,7 +133,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
 	return (
 		<notificationsContext.Provider
-			value={{ unreadCount: userID ? unreadCount : 0, markAllRead, markRead }}
+			value={{
+				unreadCount: userID ? unreadCount : 0,
+				unreadMessages: userID ? unreadMessages : 0,
+				setUnreadMessages,
+				markAllRead,
+				markRead,
+			}}
 		>
 			{children}
 		</notificationsContext.Provider>

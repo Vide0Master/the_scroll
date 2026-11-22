@@ -47,7 +47,7 @@ export function SideNav() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { user } = useCurrentUser();
-	const { unreadCount } = useNotifications();
+	const { unreadCount, unreadMessages } = useNotifications();
 	const logout = useLogout();
 	const [isPopupOpen, setIsPopupOpen] = useState(false);
 
@@ -78,7 +78,13 @@ export function SideNav() {
 			// A mock for guests: there is nobody to notify.
 			...(user ? { to: '/notifications', badge: unreadCount } : {}),
 		},
-		{ key: 'messages', label: t('nav.messages'), icon: EnvelopeIcon },
+		{
+			key: 'messages',
+			label: t('nav.messages'),
+			icon: EnvelopeIcon,
+			// A mock for guests: there is nobody to talk to.
+			...(user ? { to: '/messages', badge: unreadMessages } : {}),
+		},
 		...(user
 			? [
 					{

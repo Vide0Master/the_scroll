@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { hub, notificationChannel } from '../../lib/realtime';
+import { countUnreadMessages } from '../messages/messages.service';
+import { hub, messageChannel, notificationChannel } from '../../lib/realtime';
 import { failResponse, okResponse } from '../../lib/response';
 import { countUnread, listNotifications, markRead } from './notifications.service';
 
@@ -57,7 +58,14 @@ export const notificationsRoutes: FastifyPluginAsync = async (fastify) => {
 		const unsubscribe = await hub.subscribe(notificationChannel(userID), (payload) =>
 			send('notification', payload),
 		);
-		send('unread', { unreadCount: await countUnread(userID) });
+		// Direct messages ride the same connection, so the browser keeps just one open.
+		const unsubscribeMessages = await hub.subscribe(messageChannel(userID), (payload) =>
+			send('message', payload),
+		);
+		send('unread', {
+			unreadCount: await countUnread(userID),
+			unreadMessages: await countUnreadMessages(userID),
+		});
 
 		// A comment line now and then keeps idle connections from being closed on the way.
 		const keepAlive = setInterval(() => response.write(': ping\n\n'), KEEP_ALIVE_MS);
@@ -65,6 +73,7 @@ export const notificationsRoutes: FastifyPluginAsync = async (fastify) => {
 		request.raw.on('close', () => {
 			clearInterval(keepAlive);
 			unsubscribe();
+			unsubscribeMessages();
 		});
 	});
 };

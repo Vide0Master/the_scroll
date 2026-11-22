@@ -44,6 +44,9 @@ model User {
     blocking Block[] @relation("Blocker")
     blockedBy Block[] @relation("Blocked")
     muting   Mute[]  @relation("Muter")
+    conversationsA Conversation[] @relation("ConversationA")
+    conversationsB Conversation[] @relation("ConversationB")
+    messagesSent   Message[]      @relation("MessageSender")
     mutedBy  Mute[]  @relation("Muted")
 
     following     Follow[]       @relation("Follower")
@@ -178,4 +181,37 @@ model Mute {
 
     @@id([muterID, mutedID])
     @@index([mutedID])
+}
+
+// A private thread between two accounts, one per pair: `userAID` is the smaller id, so asking
+// from either side finds the same row. Both ends live in this database, so plain relations, and
+// the thread goes with either account.
+model Conversation {
+    id            String    @id @default(uuid())
+    userAID       String
+    userBID       String
+    createdAt     DateTime  @default(now())
+    lastMessageAt DateTime  @default(now())
+    userA         User      @relation("ConversationA", fields: [userAID], references: [userID], onDelete: Cascade)
+    userB         User      @relation("ConversationB", fields: [userBID], references: [userID], onDelete: Cascade)
+    messages      Message[]
+
+    @@unique([userAID, userBID])
+    @@index([userBID])
+    @@index([userAID, lastMessageAt(sort: Desc)])
+}
+
+// `readAt` is when the other person (the only possible reader) opened the thread.
+model Message {
+    id             String       @id @default(uuid())
+    conversationID String
+    senderID       String
+    content        String
+    createdAt      DateTime     @default(now())
+    readAt         DateTime?
+    conversation   Conversation @relation(fields: [conversationID], references: [id], onDelete: Cascade)
+    sender         User         @relation("MessageSender", fields: [senderID], references: [userID], onDelete: Cascade)
+
+    @@index([conversationID, createdAt(sort: Desc)])
+    @@index([senderID])
 }

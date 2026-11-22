@@ -28,6 +28,11 @@ export default defineConfig({
 				changeOrigin: true,
 				rewrite: (path) => path.replace(/^\/api/, ''),
 			},
+			'/api/messages': {
+				target: `http://localhost:${usersPort}`,
+				changeOrigin: true,
+				rewrite: (path) => path.replace(/^\/api/, ''),
+			},
 			'/api/notifications': {
 				target: `http://localhost:${usersPort}`,
 				changeOrigin: true,

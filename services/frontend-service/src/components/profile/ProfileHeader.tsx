@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { FollowStats, UserProfile } from '@the-scroll/types';
 import { Avatar } from '../../elements/Avatar';
@@ -106,6 +106,14 @@ export function ProfileHeader({
 				)}
 				{!isOwnProfile && stats && (onToggleMute || onToggleBlock) && (
 					<div className='mt-2 flex gap-4 font-mono text-xs lowercase text-muted'>
+						{!stats.isBlockedByMe && !stats.hasBlockedMe && (
+							<Link
+								to={`/messages/${userName}`}
+								className='hover:underline'
+							>
+								[{t('profile.message')}]
+							</Link>
+						)}
 						{onToggleMute && (
 							<button
 								type='button'
