@@ -1,4 +1,8 @@
-import { INTERNAL_TOKEN_HEADER } from '@the-scroll/backend-core';
+import {
+	EVENT_STREAMS,
+	INTERNAL_TOKEN_HEADER,
+	type EventPublisher,
+} from '@the-scroll/backend-core';
 
 export interface PostNotification {
 	recipientID: string;
@@ -13,13 +17,28 @@ export interface Notifier {
 }
 
 /**
+ * Goes through the Redis event stream when there is one (user-service reads it, even after being
+ * down for a while) and falls back to the internal HTTP route otherwise.
+ *
  * Best effort by design: a post is already saved when this runs, and losing a notification is
  * better than failing (or slowing down) the post, so errors are only logged.
  */
-export function createNotifier(options: { url: string; token?: string }): Notifier {
+export function createNotifier(options: {
+	url: string;
+	token?: string;
+	events?: EventPublisher;
+}): Notifier {
 	return {
 		async send(items) {
-			if (items.length === 0 || !options.token) {
+			if (items.length === 0) {
+				return;
+			}
+
+			if (await options.events?.publish(EVENT_STREAMS.notifications, { items })) {
+				return;
+			}
+
+			if (!options.token) {
 				return;
 			}
 

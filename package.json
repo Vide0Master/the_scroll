@@ -17,6 +17,7 @@
 		"test:api": "dotenv -e .env -- playwright test -c tests api/",
 		"test:e2e": "dotenv -e .env -- playwright test -c tests e2e/",
 		"test:health": "dotenv -e .env -- playwright test -c tests --project=health",
+		"test:events": "dotenv -e .env -- playwright test -c tests --project=events",
 		"test:auth": "dotenv -e .env -- playwright test -c tests --project=auth",
 		"test:navigation": "dotenv -e .env -- playwright test -c tests --project=navigation",
 		"test:users": "dotenv -e .env -- playwright test -c tests --project=users",

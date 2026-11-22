@@ -1,6 +1,13 @@
 import 'dotenv/config';
 import process from 'node:process';
-import { createMicroservice } from '@the-scroll/backend-core';
+import {
+	consumeEvents,
+	createMicroservice,
+	EVENT_STREAMS,
+	redisUrlFromEnv,
+} from '@the-scroll/backend-core';
+import { z } from 'zod';
+import { deleteVector } from './lib/qdrant';
 import { validateUserSessionViaService } from './lib/authValidator';
 import { vectorRoutes } from './modules/vectors/vectors.routes';
 import { internalRoutes } from './modules/internal/internal.routes';
@@ -31,3 +38,19 @@ const service = await createMicroservice({
 });
 
 await service.start();
+
+// post-service queues removals in Redis; deleting a pointer twice is harmless, so a failure is retried.
+const removal = z.object({ postID: z.uuid() });
+
+consumeEvents({
+	redisUrl: redisUrlFromEnv(),
+	stream: EVENT_STREAMS.vectorRemoved,
+	group: 'vector-service',
+	handle: async (payload) => {
+		const parsed = removal.safeParse(payload);
+
+		if (parsed.success) {
+			await deleteVector(parsed.data.postID);
+		}
+	},
+});

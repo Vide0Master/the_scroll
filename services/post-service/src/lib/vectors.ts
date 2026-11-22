@@ -1,4 +1,8 @@
-import { INTERNAL_TOKEN_HEADER } from '@the-scroll/backend-core';
+import {
+	EVENT_STREAMS,
+	INTERNAL_TOKEN_HEADER,
+	type EventPublisher,
+} from '@the-scroll/backend-core';
 import type { PostEmbedding } from '@the-scroll/types';
 
 export type EmbeddingCheck = 'ok' | 'invalid' | 'unavailable';
@@ -21,7 +25,11 @@ export interface VectorClient {
  * Best effort by design, like the notifier: a post stays valid without its pointer (it just
  * cannot be found by similarity), so an unreachable vector-service never fails a post write.
  */
-export function createVectorClient(options: { url?: string; token?: string }): VectorClient {
+export function createVectorClient(options: {
+	url?: string;
+	token?: string;
+	events?: EventPublisher;
+}): VectorClient {
 	async function call(method: string, path: string, body?: unknown) {
 		if (!options.url || !options.token) {
 			return null;
@@ -62,6 +70,11 @@ export function createVectorClient(options: { url?: string; token?: string }): V
 			}
 		},
 		async remove(postID) {
+			// Nobody waits for the answer of a removal, so it is queued when Redis can take it.
+			if (await options.events?.publish(EVENT_STREAMS.vectorRemoved, { postID })) {
+				return;
+			}
+
 			const response = await call('DELETE', `/${postID}`);
 
 			if (response && !response.ok) {

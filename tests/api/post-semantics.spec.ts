@@ -182,7 +182,13 @@ test.describe('post embedding and topics', () => {
 		try {
 			await userApi.delete(`${postsUrl}/${gone.postID}`);
 
-			const ids = await nearest(userApi, 360);
+			// Removing the pointer is queued in Redis, so it lands a moment after the delete returns.
+			let ids = await nearest(userApi, 360);
+			for (let attempt = 0; attempt < 20 && ids.includes(gone.postID); attempt++) {
+				await new Promise((resolve) => setTimeout(resolve, 250));
+				ids = await nearest(userApi, 360);
+			}
+
 			expect(ids.slice(0, 2)).toEqual([near.postID, far.postID]);
 
 			const batch = await guestApi.post(`${postsUrl}/batch`, {

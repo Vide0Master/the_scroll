@@ -10,3 +10,4 @@ export * from './internalAuth';
 export * from './mediaUsage';
 export * from './realtime';
 export * from './rateLimit';
+export * from './eventStream';

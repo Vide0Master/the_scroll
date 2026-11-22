@@ -6,7 +6,7 @@ import { failResponse, okResponse } from '../../lib/response';
 import { isBlockedEitherWay } from '../blocks/blocks.service';
 import { createNotification } from './notifications.service';
 
-const batchSchema = z.strictObject({
+export const batchSchema = z.strictObject({
 	items: z
 		.array(
 			z.strictObject({
