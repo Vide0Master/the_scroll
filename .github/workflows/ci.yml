@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Same containers as dev-docker-compose.yml.
+    services:
+      postgres:
+        image: danielptv/postgres-multiple-databases:16-alpine3.18
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_MULTIPLE_DATABASES: users-service,posts-service,media-service
+        ports: ['5555:5432']
+        options: >-
+          --health-cmd "pg_isready -U admin" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+      qdrant:
+        image: qdrant/qdrant:v1.12.4
+        ports: ['6333:6333']
+
+    # Nothing secret: these values exist only for this job.
+    env:
+      CI: 'true'
+      POSTGRES_ADMIN: admin
+      POSTGRES_ADMIN_PASSWORD: ci-only-password
+      POSTGRES_PORT: '5555'
+      POSTGRES_USER_SERVICE_DB: users-service
+      POSTGRES_POSTS_SERVICE_DB: posts-service
+      POSTGRES_MEDIA_SERVICE_DB: media-service
+      POSTGRES_USER_SERVICE_DATABASE_URL: postgresql://admin:ci-only-password@localhost:5555/users-service?schema=public
+      POSTGRES_POSTS_SERVICE_DATABASE_URL: postgresql://admin:ci-only-password@localhost:5555/posts-service?schema=public
+      POSTGRES_MEDIA_SERVICE_DATABASE_URL: postgresql://admin:ci-only-password@localhost:5555/media-service?schema=public
+      USER_SERVICE_COOKIE_SECRET: ci-only-cookie-secret-0123456789abcdef
+      REDIS_PORT: '6379'
+      PORT_FRONTEND: '3020'
+      PORT_USERS_SERVICE: '3021'
+      PORT_POSTS_SERVICE: '3022'
+      PORT_MEDIA_SERVICE: '3023'
+      PORT_VECTOR_SERVICE: '3024'
+      INTERNAL_USER_SERVICE_URL: http://localhost:3021
+      INTERNAL_MEDIA_SERVICE_URL: http://localhost:3023
+      INTERNAL_POST_SERVICE_URL: http://localhost:3022
+      INTERNAL_VECTOR_SERVICE_URL: http://localhost:3024
+      INTERNAL_API_TOKEN: ci-only-internal-token
+      MEDIA_ORPHAN_SWEEP: dry-run
+      QDRANT_PORT: '6333'
+      QDRANT_URL: http://localhost:6333
+      VECTOR_MODELS: e5-small-q8-v1:384,scroll-student-v3-q8:384,scroll-student-v4-q8:384
+      VECTOR_VERIFY: shadow
+      AUTH_IP_ATTEMPTS: '100000'
+      APP_PUBLIC_URL: http://localhost:3020
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run db:generate
+
+      # `npm run db:migrate:prod` is `prisma migrate deploy`: the same step production uses.
+      - run: npm run db:migrate:prod -w @the-scroll/auth-service
+      - run: npm run db:migrate:prod -w @the-scroll/posts-service
+      - run: npm run db:migrate:prod -w @the-scroll/media-service
+
+      # Known failures on main are still being cleaned up, so lint only reports for now.
+      - run: npx eslint .
+        continue-on-error: true
+
+      - name: Type check
+        run: |
+          npx tsc --noEmit -p services/user-service
+          npx tsc --noEmit -p services/media-service
+          npx tsc --noEmit -p services/vector-service
+          npx tsc --noEmit -p services/post-service
+          npx tsc -b services/frontend-service
+          npx tsc -p tests
+
+      - run: npx playwright test -c tests --project=unit
+        env:
+          PW_SKIP_STACK: '1'
+
+      # The API specs start the services themselves (see tests/playwright.config.ts).
+      - run: npx playwright test -c tests api/
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: tests/.results
