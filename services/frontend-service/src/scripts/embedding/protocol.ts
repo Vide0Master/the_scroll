@@ -16,4 +16,25 @@ export interface EmbedRequest {
 	kind: EmbedKind;
 }
 
-export type EmbedResponse = { id: number; vector: number[] } | { id: number; error: string };
+/** Loading progress of transformers.js (`initiate`, `download`, `progress`, `done`, `ready`); the benchmark reads it. */
+export interface EmbedProgress {
+	progress: { status: string; file?: string; loaded?: number; total?: number };
+}
+
+/** What the model actually runs on, reported once after loading (the benchmark records it). */
+export interface EmbedRuntime {
+	runtime: {
+		/** transformers.js is not asked for another device, so this is its browser default. */
+		device: string;
+		dtype: string;
+		numThreads: number | null;
+		simd: boolean | null;
+		proxy: boolean | null;
+		transformers: string | null;
+		onnxruntime: string | null;
+		crossOriginIsolated: boolean;
+	};
+}
+
+export type EmbedResponse =
+	{ id: number; vector: number[] } | { id: number; error: string } | EmbedProgress | EmbedRuntime;

@@ -1,5 +1,5 @@
 import { env, pipeline } from '@huggingface/transformers';
-import { MODEL_PATH, type EmbedRequest, type EmbedResponse } from './protocol';
+import { MODEL_PATH, type EmbedProgress, type EmbedRequest, type EmbedResponse } from './protocol';
 import { spellUnknownChars } from '@the-scroll/embedding';
 
 interface Extractor {
@@ -36,6 +36,41 @@ env.backends.onnx.wasm!.wasmPaths = {
 		import.meta.url,
 	).href,
 };
+
+const scope = self as unknown as {
+	onmessage: ((event: MessageEvent<EmbedRequest>) => void) | null;
+	postMessage: (message: EmbedResponse) => void;
+};
+
+// Not public API of transformers.js; read defensively like the tokenizer internals.
+interface RuntimeEnv {
+	version?: string;
+	backends?: {
+		onnx?: {
+			versions?: { web?: string };
+			wasm?: { numThreads?: number; simd?: boolean; proxy?: boolean };
+		};
+	};
+}
+
+/** Tells the page what the model runs on; the benchmark records it. */
+function reportRuntime() {
+	const runtimeEnv = env as unknown as RuntimeEnv;
+	const wasm = runtimeEnv.backends?.onnx?.wasm;
+
+	scope.postMessage({
+		runtime: {
+			device: 'wasm',
+			dtype: 'q8',
+			numThreads: wasm?.numThreads ?? null,
+			simd: wasm?.simd ?? null,
+			proxy: wasm?.proxy ?? null,
+			transformers: runtimeEnv.version ?? null,
+			onnxruntime: runtimeEnv.backends?.onnx?.versions?.web ?? null,
+			crossOriginIsolated: self.crossOriginIsolated,
+		},
+	});
+}
 
 // Loaded on first use: the weights are large, and most visits never post.
 let extractor: Promise<Extractor> | undefined;
@@ -76,17 +111,16 @@ const load = () =>
 	(extractor ??= (
 		pipeline('feature-extraction', MODEL_PATH, {
 			dtype: 'q8',
+
+			progress_callback: ({ status, file, loaded, total }: EmbedProgress['progress']) =>
+				scope.postMessage({ progress: { status, file, loaded, total } }),
 		}) as unknown as Promise<Extractor>
 	).then((loaded) => {
 		prepare = makePrepare(loaded.tokenizer);
+		reportRuntime();
 		void dropOldModels();
 		return loaded;
 	}));
-
-const scope = self as unknown as {
-	onmessage: ((event: MessageEvent<EmbedRequest>) => void) | null;
-	postMessage: (message: EmbedResponse) => void;
-};
 
 scope.onmessage = async ({ data }) => {
 	try {

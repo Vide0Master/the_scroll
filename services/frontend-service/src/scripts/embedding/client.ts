@@ -25,6 +25,10 @@ function startWorker(): Worker {
 	});
 
 	created.onmessage = ({ data }: MessageEvent<EmbedResponse>) => {
+		if ('progress' in data || 'runtime' in data) {
+			return;
+		}
+
 		const request = waiting.get(data.id);
 		waiting.delete(data.id);
 

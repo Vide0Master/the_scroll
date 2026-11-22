@@ -24,6 +24,7 @@ import {
 import Notifications from './layouts/main/notifications/Notifications';
 import NotificationSettings from './layouts/main/settings/NotificationSettings';
 import Search from './layouts/main/search/Search';
+import Bench from './layouts/Bench';
 
 export const router = createBrowserRouter([
 	{
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
 			{ path: 'verify', element: <Verify /> },
 		],
 	},
+	{ path: '/bench', element: <Bench /> },
 	{
 		path: '*',
 		element: <NotFound />,
