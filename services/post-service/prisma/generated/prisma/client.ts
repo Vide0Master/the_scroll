@@ -70,3 +70,8 @@ export type PostView = Prisma.PostViewModel
  * 
  */
 export type Report = Prisma.ReportModel
+/**
+ * Model Bookmark
+ * 
+ */
+export type Bookmark = Prisma.BookmarkModel

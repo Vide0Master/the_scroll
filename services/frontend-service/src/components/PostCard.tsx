@@ -36,7 +36,11 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 	const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 	const [isReporting, setIsReporting] = useState(false);
-	const { articleRef, isLiking, toggleLike } = usePostReactions(post, setPost, user);
+	const { articleRef, isLiking, toggleLike, toggleBookmark } = usePostReactions(
+		post,
+		setPost,
+		user,
+	);
 	const { author, authorID, createdAt } = post;
 
 	// A list that keeps its posts (see `useInfiniteList`) learns of edits, deletions and likes made
@@ -162,6 +166,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					isLiking={isLiking}
 					onReply={() => navigate(postPath(post.postID), { state: { focusReply: true } })}
 					onLike={toggleLike}
+					onBookmark={toggleBookmark}
 					onReport={() => setIsReporting(true)}
 					onShare={handleShare}
 					onEdit={() => setIsEditing(true)}

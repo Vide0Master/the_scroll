@@ -5,9 +5,10 @@ import { useToast } from '../providers/ToastContext';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import { trackInteraction } from './interest/track';
+import { forgetAllLists } from './useInfiniteList';
 
 /**
- * Likes (optimistic: the count flips at once and is settled by the server's answer, or rolled
+ * Likes and bookmarks (optimistic: the count flips at once and is settled by the server's answer, or rolled
  * back with a notice) and views (recorded once the card is on screen, for signed-in readers other
  * than the author; the server ignores the rest too, this only saves the request).
  */
@@ -96,5 +97,24 @@ export function usePostReactions(
 		}
 	};
 
-	return { articleRef, isLiking, toggleLike };
+	// Optimistic like the like button: flips at once, rolled back with a notice on failure.
+	const toggleBookmark = async () => {
+		if (!user) {
+			return;
+		}
+
+		const was = post.bookmarkedByMe;
+		setPost((current) => ({ ...current, bookmarkedByMe: !was }));
+
+		try {
+			await (was ? api.posts.unbookmark(post.postID) : api.posts.bookmark(post.postID));
+			// The saved list is cached like the others; make it reload when next shown.
+			forgetAllLists();
+		} catch {
+			setPost((current) => ({ ...current, bookmarkedByMe: was }));
+			show({ kind: 'error', message: t('toast.bookmarkFailed') });
+		}
+	};
+
+	return { articleRef, isLiking, toggleLike, toggleBookmark };
 }

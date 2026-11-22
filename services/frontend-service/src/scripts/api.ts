@@ -375,6 +375,25 @@ export const api = {
 			);
 			return response.data;
 		},
+		bookmark: async (postID: string) => {
+			const response = await apiClient.put<Types['api']['posts']['bookmark']['res']>(
+				`/posts/${postID}/bookmark`,
+			);
+			return response.data;
+		},
+		unbookmark: async (postID: string) => {
+			const response = await apiClient.delete<Types['api']['posts']['unbookmark']['res']>(
+				`/posts/${postID}/bookmark`,
+			);
+			return response.data;
+		},
+		bookmarks: async (cursor?: string) => {
+			const response = await apiClient.get<Types['api']['posts']['bookmarks']['res']>(
+				'/posts/bookmarks',
+				{ params: { cursor } },
+			);
+			return response.data;
+		},
 		view: async (postID: string) => {
 			const response = await apiClient.post<Types['api']['posts']['view']['res']>(
 				`/posts/${postID}/view`,

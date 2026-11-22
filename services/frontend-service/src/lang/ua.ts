@@ -82,6 +82,7 @@ export const ua: TranslationKeys = {
 		post: 'Опублікувати',
 		soon: 'Незабаром',
 		logout: 'Вийти',
+		bookmarks: 'Закладки',
 	},
 	hotkeys: {
 		title: 'Гарячі клавіші',
@@ -118,6 +119,7 @@ export const ua: TranslationKeys = {
 		linkCopied: 'Посилання скопійовано',
 		copyFailed: 'Не вдалося скопіювати посилання',
 		likeFailed: 'Не вдалося оновити вподобання. Спробуйте ще раз.',
+		bookmarkFailed: 'Не вдалося оновити закладку. Спробуйте ще раз.',
 		deleted: 'Допис видалено',
 		removed: 'Допис прибрано',
 	},
@@ -213,6 +215,11 @@ export const ua: TranslationKeys = {
 		admin: 'Адмін',
 		moderator: 'Модератор',
 	},
+	bookmarks: {
+		title: 'Закладки',
+		empty: 'Поки нічого не збережено. Натисніть [зберегти] під дописом; цей список бачите лише ви.',
+		loadError: 'Не вдалося завантажити закладки. Спробуйте пізніше.',
+	},
 	hashtag: {
 		empty: 'Дописів із цим хештегом ще немає.',
 		invalid: 'Це некоректний хештег.',
@@ -238,6 +245,8 @@ export const ua: TranslationKeys = {
 		repost: 'Репост',
 		like: 'Вподобати',
 		unlike: 'Прибрати вподобання',
+		bookmark: 'Зберегти',
+		unbookmark: 'Збережено',
 		showMore: 'показати більше',
 		showLess: 'згорнути',
 		views: 'Переглядів: {{count}}',

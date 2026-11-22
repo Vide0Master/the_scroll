@@ -151,6 +151,8 @@ export interface FeedPost {
 	likeCount: number;
 	/** The viewer liked it; always false without a session. */
 	likedByMe: boolean;
+	/** The viewer saved it (private); always false without a session. */
+	bookmarkedByMe: boolean;
 	/** Distinct signed-in accounts that saw it (not the author). */
 	viewCount: number;
 	/** Deleted: `content` is empty and `media` has no files. */
@@ -433,6 +435,25 @@ export interface Types {
 			unlike: {
 				req: { postID: string };
 				res: { success: boolean; likeCount?: number; errorDetails?: BaseErrorResponse };
+			};
+			/** Private "save for later"; both calls are idempotent. */
+			bookmark: {
+				req: { postID: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			unbookmark: {
+				req: { postID: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			/** The session account's saved posts, newest post first, paged by `cursor`. */
+			bookmarks: {
+				req: { cursor?: string };
+				res: {
+					success: boolean;
+					posts?: FeedPost[];
+					nextCursor?: string;
+					errorDetails?: BaseErrorResponse;
+				};
 			};
 			/** Records that the session account saw the post (idempotent). */
 			view: {

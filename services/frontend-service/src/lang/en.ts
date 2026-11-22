@@ -80,6 +80,7 @@ export const en = {
 		post: 'Post',
 		soon: 'Coming soon',
 		logout: 'Log out',
+		bookmarks: 'Bookmarks',
 	},
 	hotkeys: {
 		title: 'Keyboard shortcuts',
@@ -116,6 +117,7 @@ export const en = {
 		linkCopied: 'Link copied',
 		copyFailed: 'Could not copy the link',
 		likeFailed: 'Could not update the like. Try again.',
+		bookmarkFailed: 'Could not update the bookmark. Try again.',
 		deleted: 'Post deleted',
 		removed: 'Post removed',
 	},
@@ -210,6 +212,11 @@ export const en = {
 		admin: 'Admin',
 		moderator: 'Moderator',
 	},
+	bookmarks: {
+		title: 'Bookmarks',
+		empty: 'Nothing saved yet. Use [save] under a post; only you see this list.',
+		loadError: 'Could not load bookmarks. Try again later.',
+	},
 	hashtag: {
 		empty: 'No posts with this hashtag yet.',
 		invalid: 'This is not a valid hashtag.',
@@ -220,6 +227,8 @@ export const en = {
 		repost: 'Repost',
 		like: 'Like',
 		unlike: 'Unlike',
+		bookmark: 'Save',
+		unbookmark: 'Saved',
 		showMore: 'show more',
 		showLess: 'show less',
 		views: 'Views: {{count}}',

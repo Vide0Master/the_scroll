@@ -31,7 +31,10 @@ import {
 	ParentNotFoundError,
 	createPost,
 	deletePost,
+	addBookmark,
 	cursorFilter,
+	getBookmarks,
+	removeBookmark,
 	dismissReports,
 	getFeed,
 	getPostAuthorID,
@@ -678,6 +681,61 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				: reply.code(200).send(okResponse({ likeCount }));
 		},
 	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.put<{ Params: { postID: string } }>(
+		'/:postID/bookmark',
+		{ preHandler: [fastify.authenticate] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			return (await addBookmark(postID, request.userID!))
+				? reply.code(200).send(okResponse({}))
+				: reply.code(404).send(failResponse('postNotFound', 'Post not found.'));
+		},
+	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.delete<{ Params: { postID: string } }>(
+		'/:postID/bookmark',
+		{ preHandler: [fastify.authenticate] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			await removeBookmark(postID, request.userID!);
+			return reply.code(200).send(okResponse({}));
+		},
+	);
+
+	fastify.get<{
+		// eslint-disable-next-line @typescript-eslint/naming-convention
+		Querystring: { limit?: string; cursor?: string };
+	}>('/bookmarks', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+		const limit = Math.min(Math.max(Number(request.query.limit) || 30, 1), 50);
+		const after = request.query.cursor ? cursorFilter(request.query.cursor) : undefined;
+
+		if (after === null) {
+			return reply.code(400).send(failResponse('invalidCursor', 'The cursor is not valid.'));
+		}
+
+		const page = await getBookmarks(
+			request.userID!,
+			limit,
+			options.userServiceUrl,
+			after,
+			await hiddenOf(request),
+		);
+
+		return reply.code(200).send(okResponse(page));
+	});
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Params: { postID: string } }>(

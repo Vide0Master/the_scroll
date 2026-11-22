@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
 	BellIcon,
+	BookmarkIcon,
 	ArrowRightOnRectangleIcon,
 	Cog6ToothIcon,
 	EnvelopeIcon,
@@ -85,6 +86,16 @@ export function SideNav() {
 						label: t('nav.profile'),
 						icon: UserIcon,
 						to: profilePath(user.userName),
+					},
+				]
+			: []),
+		...(user
+			? [
+					{
+						key: 'bookmarks',
+						label: t('nav.bookmarks'),
+						icon: BookmarkIcon,
+						to: '/bookmarks',
 					},
 				]
 			: []),

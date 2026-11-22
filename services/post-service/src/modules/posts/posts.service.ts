@@ -262,46 +262,54 @@ async function decoratePosts(
 
 	const postIDs = posts.map((post) => post.postID);
 
-	const [counts, parents, mentionRows, likeRows, viewRows, myLikes] = await Promise.all([
-		prisma.post.groupBy({
-			by: ['parentPostID'],
-			where: { parentPostID: { in: posts.map((post) => post.postID) } },
-			// eslint-disable-next-line @typescript-eslint/naming-convention
-			_count: { _all: true },
-		}),
-		parentIDs.length
-			? prisma.post.findMany({
-					where: { postID: { in: parentIDs } },
-					select: { postID: true, authorID: true, deletedAt: true },
-				})
-			: [],
-		prisma.postMention.findMany({
-			where: { postID: { in: posts.map((post) => post.postID) } },
-			select: { postID: true, userName: true },
-		}),
-		prisma.postLike.groupBy({
-			by: ['postID'],
-			where: { postID: { in: postIDs } },
-			// eslint-disable-next-line @typescript-eslint/naming-convention
-			_count: { postID: true },
-		}),
-		prisma.postView.groupBy({
-			by: ['postID'],
-			where: { postID: { in: postIDs } },
-			// eslint-disable-next-line @typescript-eslint/naming-convention
-			_count: { postID: true },
-		}),
-		options.viewerID
-			? prisma.postLike.findMany({
-					where: { postID: { in: postIDs }, userID: options.viewerID },
-					select: { postID: true },
-				})
-			: [],
-	]);
+	const [counts, parents, mentionRows, likeRows, viewRows, myLikes, myBookmarks] =
+		await Promise.all([
+			prisma.post.groupBy({
+				by: ['parentPostID'],
+				where: { parentPostID: { in: posts.map((post) => post.postID) } },
+				// eslint-disable-next-line @typescript-eslint/naming-convention
+				_count: { _all: true },
+			}),
+			parentIDs.length
+				? prisma.post.findMany({
+						where: { postID: { in: parentIDs } },
+						select: { postID: true, authorID: true, deletedAt: true },
+					})
+				: [],
+			prisma.postMention.findMany({
+				where: { postID: { in: posts.map((post) => post.postID) } },
+				select: { postID: true, userName: true },
+			}),
+			prisma.postLike.groupBy({
+				by: ['postID'],
+				where: { postID: { in: postIDs } },
+				// eslint-disable-next-line @typescript-eslint/naming-convention
+				_count: { postID: true },
+			}),
+			prisma.postView.groupBy({
+				by: ['postID'],
+				where: { postID: { in: postIDs } },
+				// eslint-disable-next-line @typescript-eslint/naming-convention
+				_count: { postID: true },
+			}),
+			options.viewerID
+				? prisma.postLike.findMany({
+						where: { postID: { in: postIDs }, userID: options.viewerID },
+						select: { postID: true },
+					})
+				: [],
+			options.viewerID
+				? prisma.bookmark.findMany({
+						where: { postID: { in: postIDs }, userID: options.viewerID },
+						select: { postID: true },
+					})
+				: [],
+		]);
 
 	const likeCounts = new Map(likeRows.map((row) => [row.postID, row._count.postID]));
 	const viewCounts = new Map(viewRows.map((row) => [row.postID, row._count.postID]));
 	const likedByViewer = new Set(myLikes.map((row) => row.postID));
+	const bookmarkedByViewer = new Set(myBookmarks.map((row) => row.postID));
 
 	const mentionsByPost = new Map<string, string[]>();
 	for (const { postID, userName } of mentionRows) {
@@ -346,6 +354,7 @@ async function decoratePosts(
 			topics: isDeleted ? [] : ((post.topics as PostTopic[] | null) ?? []),
 			likeCount: isDeleted ? 0 : (likeCounts.get(post.postID) ?? 0),
 			likedByMe: !isDeleted && likedByViewer.has(post.postID),
+			bookmarkedByMe: !isDeleted && bookmarkedByViewer.has(post.postID),
 			viewCount: isDeleted ? 0 : (viewCounts.get(post.postID) ?? 0),
 			replyTo: post.parentPostID
 				? {
@@ -446,6 +455,49 @@ export async function getFeed(
  * The live posts among `ids`, in the order asked: how a client turns the pointers a similarity
  * search returned into posts. Deleted and unknown ids are simply absent.
  */
+/**
+ * The live posts the viewer saved, newest post first (the same keyset as every other list; the
+ * order of saving is not kept on purpose, so paging stays one mechanism).
+ */
+export async function getBookmarks(
+	viewerID: string,
+	limit: number,
+	userServiceUrl?: string,
+	after?: ReturnType<typeof cursorFilter>,
+	hiddenAuthorIDs: string[] = [],
+) {
+	const rows = await prisma.post.findMany({
+		where: {
+			deletedAt: null,
+			authorID: { notIn: hiddenAuthorIDs },
+			bookmarks: { some: { userID: viewerID } },
+			...(after ?? {}),
+		},
+		take: limit + 1,
+		orderBy: [{ createdAt: 'desc' }, { postID: 'desc' }],
+	});
+
+	return pageOf(rows, limit, (page) =>
+		decoratePosts(page, { withAuthors: true, userServiceUrl, viewerID }),
+	);
+}
+
+/** Saves a live post (again is a no-op); false when it does not exist or is deleted. */
+export async function addBookmark(postID: string, userID: string): Promise<boolean> {
+	const post = await prisma.post.findUnique({ where: { postID }, select: { deletedAt: true } });
+
+	if (!post || post.deletedAt) {
+		return false;
+	}
+
+	await prisma.bookmark.createMany({ data: [{ postID, userID }], skipDuplicates: true });
+	return true;
+}
+
+export async function removeBookmark(postID: string, userID: string): Promise<void> {
+	await prisma.bookmark.deleteMany({ where: { postID, userID } });
+}
+
 export async function getPostsByIDs(
 	ids: string[],
 	userServiceUrl?: string,
@@ -800,6 +852,7 @@ export async function removeAuthorData(
 	await prisma.$transaction([
 		prisma.postLike.deleteMany({ where: { userID: authorID } }),
 		prisma.postView.deleteMany({ where: { userID: authorID } }),
+		prisma.bookmark.deleteMany({ where: { userID: authorID } }),
 		prisma.postMention.deleteMany({ where: { userID: authorID } }),
 	]);
 }

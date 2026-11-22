@@ -15,6 +15,7 @@ import ThemeSettings from './layouts/main/settings/ThemeSettings';
 import Profile from './layouts/main/profile/Profile';
 import PostDetail from './layouts/main/post/PostDetail';
 import Hashtag from './layouts/main/hashtag/Hashtag';
+import Bookmarks from './layouts/main/bookmarks/Bookmarks';
 import Admin from './layouts/main/admin/Admin';
 import AdminMenu from './layouts/main/admin/AdminMenu';
 import {
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
 			{ path: '/u/:userName', element: <Profile /> },
 			{ path: '/post/:postID', element: <PostDetail /> },
 			{ path: '/hashtag/:tag', element: <Hashtag /> },
+			{ path: '/bookmarks', element: <Bookmarks /> },
 			{
 				path: '/admin',
 				element: <Admin />,

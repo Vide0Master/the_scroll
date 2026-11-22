@@ -38,6 +38,7 @@ const areas = [
 	},
 	{ name: 'navigation', files: 'e2e/navigation.spec.ts' },
 	{ name: 'users', files: ['api/users.spec.ts', 'e2e/profile.spec.ts'] },
+	{ name: 'bookmarks', files: ['api/bookmarks.spec.ts', 'e2e/bookmarks.spec.ts'] },
 	{ name: 'popularity', files: ['api/popularity.spec.ts', 'e2e/popularity.spec.ts'] },
 	{ name: 'search', files: ['api/search.spec.ts', 'e2e/search.spec.ts'] },
 	{ name: 'qol', files: 'e2e/qol.spec.ts' },

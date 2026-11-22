@@ -17,6 +17,7 @@ export interface PostActionsProps {
 	onReport: () => void;
 	onReply: () => void;
 	onLike: () => void;
+	onBookmark: () => void;
 	onShare: () => void;
 	onEdit: () => void;
 	onDelete: () => void;
@@ -33,6 +34,7 @@ export function PostActions({
 	onReport,
 	onReply,
 	onLike,
+	onBookmark,
 	onShare,
 	onEdit,
 	onDelete,
@@ -78,6 +80,17 @@ export function PostActions({
 			>
 				[{t('post.share')}]
 			</button>
+			{isSignedIn && (
+				<button
+					type='button'
+					aria-pressed={post.bookmarkedByMe}
+					data-action='bookmark'
+					onClick={onBookmark}
+					className={`${actionClass} ${post.bookmarkedByMe ? 'text-accent' : ''}`}
+				>
+					[{t(post.bookmarkedByMe ? 'post.unbookmark' : 'post.bookmark')}]
+				</button>
+			)}
 			<span
 				className='font-mono lowercase'
 				title={t('post.views', { count: post.viewCount })}
