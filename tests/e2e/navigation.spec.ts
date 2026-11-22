@@ -12,13 +12,17 @@ test.describe('navigation', () => {
 		await expect(userPage).toHaveURL('/');
 	});
 
-	test('unfinished sections are disabled instead of made-up', async ({ userPage }) => {
+	test('Messages is a link for an account and disabled for a guest', async ({
+		page,
+		userPage,
+	}) => {
 		await userPage.goto('/');
+		await expect(userPage.getByRole('link', { name: 'Messages' }).first()).toBeVisible();
 
-		// Messages has nothing behind it yet.
-		await expect(
-			userPage.locator('span[aria-disabled=true]', { hasText: 'Messages' }),
-		).toHaveCount(1);
+		await page.goto('/');
+		await expect(page.locator('span[aria-disabled=true]', { hasText: 'Messages' })).toHaveCount(
+			1,
+		);
 	});
 
 	test('the Following feed needs an account', async ({ page, userPage }) => {
