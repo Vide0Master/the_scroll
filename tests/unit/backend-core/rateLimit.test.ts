@@ -20,6 +20,15 @@ test.describe('createRateLimiter', () => {
 		expect(limiter.allow('a', 1)).toBe(false);
 	});
 
+	test('reset forgets a key at once', () => {
+		const limiter = createRateLimiter({ max: 1, windowMs: 1000 });
+
+		expect(limiter.allow('a', 0)).toBe(true);
+		expect(limiter.allow('a', 1)).toBe(false);
+		limiter.reset('a');
+		expect(limiter.allow('a', 2)).toBe(true);
+	});
+
 	test('a new window starts after the old one ends', () => {
 		const limiter = createRateLimiter({ max: 1, windowMs: 1000 });
 

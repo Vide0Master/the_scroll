@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
+import { signIn } from '../support/session';
 
 test.describe('login', () => {
 	test('rejects a request without credentials', async ({ guestApi }) => {
@@ -17,7 +19,10 @@ test.describe('login', () => {
 			data: { loginName: account.userName, password: 'not-the-password' },
 		});
 		const unknownUser = await guestApi.post(`${API_URL}/auth/login`, {
-			data: { loginName: 'e2e_no_such_user', password: 'not-the-password' },
+			data: {
+				loginName: `e2e_no_such_${randomUUID().slice(0, 8)}`,
+				password: 'not-the-password',
+			},
 		});
 
 		expect(wrongPassword.status()).toBe(401);
@@ -48,6 +53,109 @@ test.describe('login', () => {
 		});
 
 		expect(response.status()).toBe(200);
+	});
+});
+
+test.describe('sign-in attempts are limited', () => {
+	const attempt = (
+		api: import('@playwright/test').APIRequestContext,
+		loginName: string,
+		password: string,
+	) => api.post(`${API_URL}/auth/login`, { data: { loginName, password } });
+
+	test('one login name stops answering after ten failures, whoever asks', async ({
+		guestApi,
+	}) => {
+		const name = `e2e_nobody_${randomUUID().slice(0, 8)}`;
+
+		for (let i = 0; i < 10; i++) {
+			expect((await attempt(guestApi, name, 'wrong-password')).status()).toBe(401);
+		}
+
+		const blocked = await attempt(guestApi, name, 'wrong-password');
+		expect(blocked.status()).toBe(429);
+		const body = await blocked.json();
+		expect(body.errorDetails.code).toBe('tooManyAttempts');
+		expect(body.retryAfter).toBeGreaterThan(0);
+	});
+
+	test('a correct password clears the count, so only failures add up', async ({
+		guestApi,
+		account,
+	}) => {
+		for (let i = 0; i < 9; i++) {
+			await attempt(guestApi, account.userName, 'wrong-password');
+		}
+
+		expect((await attempt(guestApi, account.userName, account.password)).status()).toBe(200);
+
+		for (let i = 0; i < 9; i++) {
+			expect((await attempt(guestApi, account.userName, 'wrong-password')).status()).toBe(
+				401,
+			);
+		}
+	});
+});
+
+test.describe('logout', () => {
+	test('ends the session on the server and clears the cookie', async ({
+		playwright,
+		account,
+	}) => {
+		const api = await signIn(playwright, account);
+
+		try {
+			expect((await api.get(`${API_URL}/users/me`)).status()).toBe(200);
+
+			const response = await api.post(`${API_URL}/auth/logout`);
+			expect(response.status()).toBe(200);
+
+			expect((await api.get(`${API_URL}/users/me`)).status()).toBe(401);
+		} finally {
+			await api.dispose();
+		}
+	});
+
+	test('the old token stops working even when it is sent again', async ({
+		playwright,
+		account,
+	}) => {
+		const first = await signIn(playwright, account);
+		const token = (await first.storageState()).cookies.find(
+			(entry) => entry.name === 'accessToken',
+		)!.value;
+
+		try {
+			await first.post(`${API_URL}/auth/logout`);
+
+			const replay = await playwright.request.newContext({
+				// eslint-disable-next-line @typescript-eslint/naming-convention
+				extraHTTPHeaders: { Cookie: `accessToken=${token}` },
+			});
+			expect((await replay.get(`${API_URL}/users/me`)).status()).toBe(401);
+			await replay.dispose();
+		} finally {
+			await first.dispose();
+		}
+	});
+
+	test('is fine without a session and does not touch other sessions', async ({
+		playwright,
+		guestApi,
+		account,
+	}) => {
+		expect((await guestApi.post(`${API_URL}/auth/logout`)).status()).toBe(200);
+
+		const other = await signIn(playwright, account);
+		const mine = await signIn(playwright, account);
+
+		try {
+			await mine.post(`${API_URL}/auth/logout`);
+			expect((await other.get(`${API_URL}/users/me`)).status()).toBe(200);
+		} finally {
+			await other.dispose();
+			await mine.dispose();
+		}
 	});
 });
 

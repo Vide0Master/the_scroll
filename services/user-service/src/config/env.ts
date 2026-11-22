@@ -19,12 +19,17 @@ if (isProd && !smtpHost) {
 	throw new Error('SMTP_HOST is undefined');
 }
 
+const number = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
+
 export const config = {
 	port,
 	cookieSecret,
 	isProd,
 	internalMediaServiceUrl: process.env.INTERNAL_MEDIA_SERVICE_URL,
 	internalApiToken: process.env.INTERNAL_API_TOKEN,
+	// Per 15 minutes. Failed attempts on one login name; all sign-in and registration calls from one IP.
+	authNameAttempts: number('AUTH_NAME_ATTEMPTS', 10),
+	authIpAttempts: number('AUTH_IP_ATTEMPTS', 300),
 	appPublicUrl: process.env.APP_PUBLIC_URL || 'http://localhost:3000',
 	smtp: {
 		host: smtpHost,

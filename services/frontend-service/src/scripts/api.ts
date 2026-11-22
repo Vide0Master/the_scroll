@@ -85,6 +85,11 @@ export const api = {
 			);
 			return response.data;
 		},
+		logout: async () => {
+			const response =
+				await apiClient.post<Types['api']['auth']['logout']['res']>('/auth/logout');
+			return response.data;
+		},
 		login: async (data: Types['api']['auth']['login']['req']) => {
 			const response = await apiClient.post<Types['api']['auth']['login']['res']>(
 				'/auth/login',

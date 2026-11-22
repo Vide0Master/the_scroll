@@ -21,6 +21,22 @@ test.describe('guest', () => {
 	});
 });
 
+test.describe('logout', () => {
+	test('the log out button ends the session and leads to the login page', async ({
+		userPage,
+	}) => {
+		await userPage.goto('/');
+		await expect(userPage.getByPlaceholder("What's happening?")).toBeVisible();
+
+		await userPage.getByRole('button', { name: 'Log out' }).click();
+
+		await expect(userPage).toHaveURL(/\/auth\/login$/);
+		await userPage.goto('/');
+		await expect(userPage.getByPlaceholder("What's happening?")).toHaveCount(0);
+		await expect(userPage.getByRole('button', { name: 'Log in' })).toBeVisible();
+	});
+});
+
 test.describe('login', () => {
 	test('logs in and lands on the feed with the compose box', async ({ page, account }) => {
 		await page.goto('/auth/login');

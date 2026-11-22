@@ -258,6 +258,11 @@ export async function authenticateUser(loginName: string, passwordPlain: string)
 	return user;
 }
 
+/** Ends one session; a token that matches nothing is not an error (logging out twice is fine). */
+export async function deleteSession(sessionID: string) {
+	await prisma.session.deleteMany({ where: { sessionID } });
+}
+
 export async function createSession(userID: string) {
 	return prisma.session.create({
 		data: { userID },

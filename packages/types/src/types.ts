@@ -283,6 +283,15 @@ export interface Types {
 			};
 			login: {
 				req: { loginName: string; password: string };
+				res: {
+					success: boolean;
+					/** With `tooManyAttempts`: seconds after which the window is over at the latest. */
+					retryAfter?: number;
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			logout: {
+				req: Record<string, never>;
 				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
 			user: {

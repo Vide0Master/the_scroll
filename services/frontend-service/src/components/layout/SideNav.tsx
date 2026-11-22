@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
 	BellIcon,
+	ArrowRightOnRectangleIcon,
 	Cog6ToothIcon,
 	EnvelopeIcon,
 	HashtagIcon,
@@ -17,6 +18,7 @@ import { Button } from '../../elements/Button';
 import { IconButton } from '../../elements/IconButton';
 import { useCurrentUser } from '../../providers/AuthContext';
 import { postCreated } from '../../scripts/events';
+import { useLogout } from '../../scripts/useLogout';
 import { profilePath } from '../../scripts/routes';
 import { CreatePostForm } from '../CreatePostForm';
 import { CurrentUserCard } from '../CurrentUserCard';
@@ -45,6 +47,7 @@ export function SideNav() {
 	const navigate = useNavigate();
 	const { user } = useCurrentUser();
 	const { unreadCount } = useNotifications();
+	const logout = useLogout();
 	const [isPopupOpen, setIsPopupOpen] = useState(false);
 
 	const openPopup = useCallback(() => setIsPopupOpen(true), []);
@@ -141,6 +144,20 @@ export function SideNav() {
 								</NavLink>
 							);
 						})}
+						{user && (
+							<button
+								type='button'
+								aria-label={t('nav.logout')}
+								onClick={() => void logout()}
+								className={`${itemClass} hover:bg-hover text-left`}
+							>
+								<ArrowRightOnRectangleIcon
+									className='w-6 h-6 shrink-0'
+									strokeWidth={1.25}
+								/>
+								<span className={labelClass}>{t('nav.logout')}</span>
+							</button>
+						)}
 					</nav>
 
 					{user && (

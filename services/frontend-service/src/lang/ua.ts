@@ -44,6 +44,7 @@ export const ua: TranslationKeys = {
 			emailTaken: 'Ця пошта вже зареєстрована',
 			emailBlocked: 'Цю пошту заблоковано, її не можна використати',
 			accountBanned: 'Цей акаунт заблоковано',
+			tooManyAttempts: 'Забагато спроб. Спробуйте за кілька хвилин.',
 			emailMalformed: 'Введіть коректну пошту',
 			passwordTooShort: 'Пароль має містити щонайменше 8 символів',
 			passwordsMismatch: 'Паролі не збігаються',
@@ -65,6 +66,7 @@ export const ua: TranslationKeys = {
 		settings: 'Налаштування',
 		post: 'Опублікувати',
 		soon: 'Незабаром',
+		logout: 'Вийти',
 	},
 	hotkeys: {
 		title: 'Гарячі клавіші',
@@ -81,6 +83,7 @@ export const ua: TranslationKeys = {
 	toast: {
 		region: 'Сповіщення',
 		close: 'Закрити',
+		logoutFailed: 'Не вдалося вийти. Спробуйте ще раз.',
 		posted: 'Опубліковано',
 		replied: 'Відповідь опубліковано',
 		updated: 'Допис оновлено',

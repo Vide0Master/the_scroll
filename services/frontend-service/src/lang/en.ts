@@ -42,6 +42,7 @@ export const en = {
 			emailTaken: 'This email is already registered',
 			emailBlocked: 'This email is blocked and cannot be used',
 			accountBanned: 'This account is blocked',
+			tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
 			emailMalformed: 'Enter a valid email',
 			passwordTooShort: 'Password must be at least 8 characters',
 			passwordsMismatch: 'Passwords do not match',
@@ -63,6 +64,7 @@ export const en = {
 		settings: 'Settings',
 		post: 'Post',
 		soon: 'Coming soon',
+		logout: 'Log out',
 	},
 	hotkeys: {
 		title: 'Keyboard shortcuts',
@@ -80,6 +82,7 @@ export const en = {
 		region: 'Notices',
 		close: 'Dismiss',
 		posted: 'Posted',
+		logoutFailed: 'Could not log out. Try again.',
 		replied: 'Reply posted',
 		updated: 'Post updated',
 		draftRestored: 'Draft restored',

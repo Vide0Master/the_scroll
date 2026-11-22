@@ -2,11 +2,15 @@ import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { useCurrentUser } from '../../../providers/AuthContext';
+import { useLogout } from '../../../scripts/useLogout';
 
 const SETTINGS_SECTIONS = ['profile', 'theme', 'notifications'] as const;
 
 export default function SettingsMenu() {
 	const { t } = useTranslation();
+	const { user } = useCurrentUser();
+	const logout = useLogout();
 
 	return (
 		<>
@@ -28,6 +32,15 @@ export default function SettingsMenu() {
 						/>
 					</Link>
 				))}
+				{user && (
+					<button
+						type='button'
+						onClick={() => void logout()}
+						className='flex items-center justify-between px-4 py-4 font-mono text-sm uppercase tracking-wide hover:bg-hover text-left'
+					>
+						{t('nav.logout')}
+					</button>
+				)}
 			</nav>
 		</>
 	);

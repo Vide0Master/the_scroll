@@ -1,6 +1,8 @@
 export interface RateLimiter {
 	/** True while `key` is within its allowance; every true answer uses one up. */
 	allow(key: string, now?: number): boolean;
+	/** Forgets `key`, e.g. after a successful login so only failures count against the allowance. */
+	reset(key: string): void;
 }
 
 /**
@@ -34,6 +36,9 @@ export function createRateLimiter(options: { max: number; windowMs: number }): R
 
 			window.count += 1;
 			return true;
+		},
+		reset(key) {
+			windows.delete(key);
 		},
 	};
 }

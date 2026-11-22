@@ -65,6 +65,8 @@ export function RegisterForm() {
 				setError('email', { type: 'manual', message: 'auth.errors.emailTaken' });
 			} else if (code === 'usernameTaken') {
 				setError('username', { type: 'manual', message: 'auth.errors.usernameTaken' });
+			} else if (code === 'tooManyAttempts') {
+				setSubmitError(t('auth.errors.tooManyAttempts'));
 			} else {
 				setSubmitError(t('auth.errors.network'));
 			}

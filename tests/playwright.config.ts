@@ -80,7 +80,7 @@ export default defineConfig({
 				cwd: root,
 				// These specs index hand-made vectors (unit axes), which enforce would reject.
 				// Shadow still reports verdicts, which is what api/vector-integrity.spec.ts reads.
-				env: { VECTOR_VERIFY: 'shadow' },
+				env: { VECTOR_VERIFY: 'shadow', AUTH_IP_ATTEMPTS: '100000' },
 				url: baseURL,
 				// Use the stack from `npm run dev` when it is already up.
 				reuseExistingServer: true,

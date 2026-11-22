@@ -41,7 +41,9 @@ export function LoginForm() {
 					? t('auth.errors.loginPasswordError')
 					: code === 'accountBanned'
 						? t('auth.errors.accountBanned')
-						: t('auth.errors.network'),
+						: code === 'tooManyAttempts'
+							? t('auth.errors.tooManyAttempts')
+							: t('auth.errors.network'),
 			);
 		}
 	};

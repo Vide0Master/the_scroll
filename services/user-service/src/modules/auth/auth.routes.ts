@@ -1,5 +1,7 @@
-import { FastifyPluginAsync, FastifyReply } from 'fastify';
+import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { createRateLimiter } from '@the-scroll/backend-core';
 import { Types } from '@the-scroll/types';
+import { config } from '../../config/env';
 import { Prisma } from '../../../prisma/generated/prisma/client';
 import {
 	checkAvailability,
@@ -10,9 +12,31 @@ import {
 	confirmRegistration,
 	authenticateUser,
 	createSession,
+	deleteSession,
 } from './auth.service';
 import { registerSchema, pendingIdSchema, verifySchema } from './auth.schemas';
 import { failResponse, okResponse } from '../../lib/response';
+
+const WINDOW_MS = 15 * 60 * 1000;
+
+// In this process only (shortcut: one instance, move to Redis with several). Behind a proxy
+// `request.ip` is the proxy until `trustProxy` is set, which belongs to the gateway stage.
+const ipLimiter = createRateLimiter({ max: config.authIpAttempts, windowMs: WINDOW_MS });
+const nameLimiter = createRateLimiter({ max: config.authNameAttempts, windowMs: WINDOW_MS });
+
+function tooManyAttempts(reply: FastifyReply) {
+	return reply.code(429).send({
+		...failResponse('tooManyAttempts', 'Too many attempts. Try again later.'),
+		retryAfter: WINDOW_MS / 1000,
+	});
+}
+
+/** Route guard: every sign-in or registration call counts against its IP. */
+async function limitByIp(request: FastifyRequest, reply: FastifyReply) {
+	if (!ipLimiter.allow(request.ip)) {
+		return tooManyAttempts(reply);
+	}
+}
 
 function setSessionCookie(reply: FastifyReply, sessionID: string) {
 	const expires = new Date();
@@ -30,6 +54,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Body: Types['api']['auth']['checkAvailable']['req'] }>(
 		'/check',
+		{ preHandler: limitByIp },
 		async (request, reply) => {
 			const { email, username } = request.body;
 
@@ -52,6 +77,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Body: Types['api']['auth']['register']['req'] }>(
 		'/register',
+		{ preHandler: limitByIp },
 		async (request, reply) => {
 			const parsed = registerSchema.safeParse(request.body);
 
@@ -128,6 +154,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Body: Types['api']['auth']['resend']['req'] }>(
 		'/register/resend',
+		{ preHandler: limitByIp },
 		async (request, reply) => {
 			const parsed = pendingIdSchema.safeParse(request.body);
 
@@ -185,6 +212,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Body: Types['api']['auth']['verify']['req'] }>(
 		'/verify',
+		{ preHandler: limitByIp },
 		async (request, reply) => {
 			const parsed = verifySchema.safeParse(request.body);
 
@@ -236,6 +264,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	fastify.post<{ Body: Types['api']['auth']['login']['req'] }>(
 		'/login',
+		{ preHandler: limitByIp },
 		async (request, reply) => {
 			const { loginName, password } = request.body;
 
@@ -243,6 +272,14 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 				return reply
 					.code(400)
 					.send(failResponse('malformed', 'Request missing loginName or password.'));
+			}
+
+			// Per login name, so one account cannot be guessed at from many addresses; only failures
+			// count, a correct password clears the count below.
+			const nameKey = String(loginName).toLowerCase();
+
+			if (!nameLimiter.allow(nameKey)) {
+				return tooManyAttempts(reply);
 			}
 
 			const user = await authenticateUser(loginName, password);
@@ -259,6 +296,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 					.send(failResponse('accountBanned', 'This account is blocked.'));
 			}
 
+			nameLimiter.reset(nameKey);
 			const session = await createSession(user.userID);
 
 			setSessionCookie(reply, session.sessionID);
@@ -266,4 +304,18 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 			return reply.code(200).send(okResponse());
 		},
 	);
+
+	// Ends the session behind the cookie and forgets the cookie. Needs no valid session: a stale
+	// one must still be able to clear itself.
+	fastify.post('/logout', async (request, reply) => {
+		const token = request.cookies.accessToken;
+
+		if (token) {
+			await deleteSession(token);
+		}
+
+		reply.clearCookie('accessToken', { path: '/', httpOnly: true, sameSite: 'strict' });
+
+		return reply.code(200).send(okResponse());
+	});
 };
