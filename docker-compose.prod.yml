@@ -1,8 +1,12 @@
 # Production-shaped stack: docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 # Nothing real lives here: every secret comes from .env.prod (never committed; the keys are in
 # .env.prod.example). Only the `frontend` container (nginx, the gateway) is published, on
-# 127.0.0.1:3020: it serves the SPA and routes /api/<service> to the services over the compose
+# port 3020 (all interfaces, so a reverse proxy in another container can reach it): it serves the SPA and routes /api/<service> to the services over the compose
 # network. Put TLS in front of it. See docker/README.md.
+# Its own project name: with the folder's default (`the_scroll`) it shares service names and
+# volumes with dev-docker-compose.yml, and `up` would replace the dev database containers.
+name: scroll-prod
+
 x-service: &service
   restart: unless-stopped
   depends_on:
@@ -140,7 +144,7 @@ services:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
-    ports: ["127.0.0.1:3020:80"]
+    ports: ["3020:80"]
 
 volumes:
   pg_data:
