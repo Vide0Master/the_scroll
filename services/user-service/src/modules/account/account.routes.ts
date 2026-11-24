@@ -9,6 +9,7 @@ import {
 	type ChangeResult,
 } from '../auth/auth.service';
 import { MediaUsageError, type MediaUsageClient } from '@the-scroll/backend-core';
+import { config } from '../../config/env';
 import { failResponse, okResponse } from '../../lib/response';
 import { z } from 'zod';
 
@@ -207,7 +208,12 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 				);
 		}
 
-		reply.clearCookie('accessToken', { path: '/', httpOnly: true, sameSite: 'strict' });
+		reply.clearCookie('accessToken', {
+			path: '/',
+			httpOnly: true,
+			sameSite: 'strict',
+			secure: config.cookieSecure,
+		});
 		return reply.code(200).send(okResponse());
 	});
 };

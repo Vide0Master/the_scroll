@@ -55,6 +55,7 @@ function setSessionCookie(reply: FastifyReply, sessionID: string) {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'strict',
+		secure: config.cookieSecure,
 		expires,
 	});
 }
@@ -377,7 +378,12 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 			await deleteSession(token);
 		}
 
-		reply.clearCookie('accessToken', { path: '/', httpOnly: true, sameSite: 'strict' });
+		reply.clearCookie('accessToken', {
+			path: '/',
+			httpOnly: true,
+			sameSite: 'strict',
+			secure: config.cookieSecure,
+		});
 
 		return reply.code(200).send(okResponse());
 	});
