@@ -49,9 +49,10 @@ export async function checkAvailability(email?: string, username?: string) {
 		usernameAvailable?: boolean;
 	} = {};
 
+	// A registration whose mail never left holds nothing: the person must be able to try again.
 	const activePending = {
 		expiresAt: { gt: new Date() },
-		mailStatus: { not: MailStatus.CONFIRMED },
+		mailStatus: { notIn: [MailStatus.CONFIRMED, MailStatus.FAILED] },
 	};
 
 	if (email) {
@@ -103,7 +104,11 @@ export async function createPendingRegistration(
 		await tx.pendingRegistration.deleteMany({
 			where: {
 				// eslint-disable-next-line @typescript-eslint/naming-convention
-				OR: [{ email }, ...(replacesID ? [{ id: replacesID }] : [])],
+				OR: [
+					{ email },
+					{ userName, mailStatus: MailStatus.FAILED },
+					...(replacesID ? [{ id: replacesID }] : []),
+				],
 				mailStatus: { not: MailStatus.CONFIRMED },
 			},
 		});

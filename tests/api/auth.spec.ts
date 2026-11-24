@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { prisma as userDb } from '../../services/user-service/src/lib/prisma';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { signIn } from '../support/session';
@@ -253,5 +254,45 @@ test.describe('availability check', () => {
 			emailAvailable: true,
 			emailBlocked: false,
 		});
+	});
+});
+
+test.describe('registration availability', () => {
+	const check = (api: import('@playwright/test').APIRequestContext, data: object) =>
+		api.post(`${API_URL}/auth/check`, { data }).then((response) => response.json());
+
+	test('a pending registration holds its name and email, unless its mail failed', async ({
+		guestApi,
+	}) => {
+		const id = randomUUID().slice(0, 8);
+		const base = {
+			passwordHash: '',
+			expiresAt: new Date(Date.now() + 60_000),
+		};
+		const held = { email: `e2e_h_${id}@example.test`, userName: `e2e_h_${id}` };
+		const failed = { email: `e2e_f_${id}@example.test`, userName: `e2e_f_${id}` };
+
+		await userDb.pendingRegistration.createMany({
+			data: [
+				{ ...base, ...held, tokenHash: randomUUID(), mailStatus: 'SENT' },
+				{ ...base, ...failed, tokenHash: randomUUID(), mailStatus: 'FAILED' },
+			],
+		});
+
+		try {
+			expect(
+				await check(guestApi, { email: held.email, username: held.userName }),
+			).toMatchObject({
+				emailAvailable: false,
+				usernameAvailable: false,
+			});
+			expect(
+				await check(guestApi, { email: failed.email, username: failed.userName }),
+			).toMatchObject({ emailAvailable: true, usernameAvailable: true });
+		} finally {
+			await userDb.pendingRegistration.deleteMany({
+				where: { email: { in: [held.email, failed.email] } },
+			});
+		}
 	});
 });
