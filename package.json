@@ -19,6 +19,7 @@
 		"test:health": "dotenv -e .env -- playwright test -c tests --project=health",
 		"test:events": "dotenv -e .env -- playwright test -c tests --project=events",
 		"test:replicas": "dotenv -e .env -- playwright test -c tests --project=replicas",
+		"test:jobs": "dotenv -e .env -- playwright test -c tests --project=jobs",
 		"test:auth": "dotenv -e .env -- playwright test -c tests --project=auth",
 		"test:navigation": "dotenv -e .env -- playwright test -c tests --project=navigation",
 		"test:users": "dotenv -e .env -- playwright test -c tests --project=users",

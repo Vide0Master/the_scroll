@@ -2,6 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { requireInternalToken } from '@the-scroll/backend-core';
 import { config } from '../../config/env';
+import { prisma } from '../../lib/prisma';
 import { failResponse, okResponse } from '../../lib/response';
 import { isBlockedEitherWay } from '../blocks/blocks.service';
 import { createNotification } from './notifications.service';
@@ -40,6 +41,31 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 			await Promise.allSettled(parsed.data.items.map((item) => createNotification(item)));
 
 			return reply.code(200).send(okResponse());
+		},
+	);
+
+	// Housekeeping for the jobs worker: rows whose time is up are useless and hold single-use hashes.
+	fastify.post(
+		'/purge',
+		{ preHandler: [requireInternalToken(config.internalApiToken)] },
+		async (_request, reply) => {
+			const now = new Date();
+			const expired = { expiresAt: { lt: now } };
+			const [registrations, resets, emailChanges, sessions] = await Promise.all([
+				prisma.pendingRegistration.deleteMany({ where: expired }),
+				prisma.passwordReset.deleteMany({ where: expired }),
+				prisma.emailChange.deleteMany({ where: expired }),
+				prisma.session.deleteMany({ where: expired }),
+			]);
+
+			return reply.code(200).send(
+				okResponse({
+					registrations: registrations.count,
+					resets: resets.count,
+					emailChanges: emailChanges.count,
+					sessions: sessions.count,
+				}),
+			);
 		},
 	);
 
