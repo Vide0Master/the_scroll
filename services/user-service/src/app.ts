@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import {
 	addReplicaHeader,
+	addStatusRoute,
 	createMediaUsageClient,
 	gatewayServerOptions,
 } from '@the-scroll/backend-core';
@@ -23,6 +24,8 @@ import { profileRoutes } from './modules/profile/profile.routes';
 export async function buildApp() {
 	const fastify = Fastify(gatewayServerOptions());
 	addReplicaHeader(fastify);
+
+	addStatusRoute(fastify, 'user-service', config.internalApiToken);
 
 	// The compose healthcheck and the gateway's view of whether a replica is up.
 	fastify.get('/health', async () => ({

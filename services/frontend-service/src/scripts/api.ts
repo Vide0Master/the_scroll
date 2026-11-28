@@ -251,6 +251,13 @@ export const api = {
 	},
 
 	admin: {
+		replicas: async () => {
+			const response =
+				await apiClient.get<Types['api']['admin']['replicas']['res']>(
+					'/users/admin/replicas',
+				);
+			return response.data;
+		},
 		metrics: async () => {
 			const response =
 				await apiClient.get<Types['api']['admin']['metrics']['res']>(

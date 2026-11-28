@@ -1,5 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
+import { trackSseConnection } from '@the-scroll/backend-core';
 import { countUnreadMessages } from '../messages/messages.service';
 import { hub, messageChannel, notificationChannel } from '../../lib/realtime';
 import { failResponse, okResponse } from '../../lib/response';
@@ -70,7 +71,10 @@ export const notificationsRoutes: FastifyPluginAsync = async (fastify) => {
 		// A comment line now and then keeps idle connections from being closed on the way.
 		const keepAlive = setInterval(() => response.write(': ping\n\n'), KEEP_ALIVE_MS);
 
+		const untrack = trackSseConnection();
+
 		request.raw.on('close', () => {
+			untrack();
 			clearInterval(keepAlive);
 			unsubscribe();
 			unsubscribeMessages();

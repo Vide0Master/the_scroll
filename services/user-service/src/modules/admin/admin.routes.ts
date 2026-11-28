@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BAN_REASON_MAX_LENGTH } from '@the-scroll/types';
 import { failResponse, okResponse } from '../../lib/response';
 import { requireRole } from '../../plugins/requireRole';
+import { collectReplicas } from './replicas';
 import {
 	banUser,
 	getUserMetrics,
@@ -53,6 +54,13 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
 
 	fastify.get('/metrics', guard, async (_request, reply) =>
 		reply.code(200).send({ metrics: await getUserMetrics() }),
+	);
+
+	// Load of every replica; the figures are infrastructure, so admins only.
+	fastify.get(
+		'/replicas',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN')] },
+		async (_request, reply) => reply.code(200).send({ services: await collectReplicas() }),
 	);
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention

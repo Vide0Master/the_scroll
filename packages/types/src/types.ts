@@ -219,6 +219,26 @@ export interface UserMetrics {
 	follows: number;
 }
 
+/** One replica's own report (`GET /internal/status`): per-process counters, not shared ones. */
+export interface ReplicaStatus {
+	service: string;
+	replica: string;
+	uptimeSeconds: number;
+	inFlight: number;
+	requestsLastMinute: number;
+	sseConnections: number;
+	eventLoopLagMs: number;
+	memoryMB: number;
+}
+
+/** What the admin Replicas page shows for one service: every replica found, or why one failed. */
+export interface ServiceReplicas {
+	service: string;
+	replicas: ReplicaStatus[];
+	/** Replica addresses that did not answer in time. */
+	unreachable: string[];
+}
+
 export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST';
 
 /** Longest direct message, in characters. */
@@ -649,6 +669,11 @@ export interface Types {
 			metrics: {
 				req: Record<string, never>;
 				res: { metrics: UserMetrics; errorDetails?: BaseErrorResponse };
+			};
+			/** Admins: load of every replica of every service, from their own `/internal/status`. */
+			replicas: {
+				req: Record<string, never>;
+				res: { services: ServiceReplicas[]; errorDetails?: BaseErrorResponse };
 			};
 			/** Blocks an account: ends its sessions and bars its email from registering again. */
 			ban: {

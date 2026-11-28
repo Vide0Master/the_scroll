@@ -12,3 +12,4 @@ export * from './realtime';
 export * from './rateLimit';
 export * from './eventStream';
 export * from './gateway';
+export * from './status';

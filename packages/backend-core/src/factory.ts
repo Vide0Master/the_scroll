@@ -2,6 +2,7 @@ import Fastify, { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyCors from '@fastify/cors';
 import { addReplicaHeader, gatewayCorsOptions, gatewayServerOptions } from './gateway';
+import { addStatusRoute } from './status';
 import { createAuthPlugin } from './plugins/auth';
 import { BaseSessionUser } from './types/fastify';
 
@@ -36,6 +37,8 @@ export async function createMicroservice(options: MicroserviceConfig) {
 		});
 		await app.register(authPlugin);
 	}
+
+	addStatusRoute(app, options.name, process.env.INTERNAL_API_TOKEN);
 
 	app.get('/health', async () => {
 		return { status: 'ok', service: options.name, uptime: process.uptime() };

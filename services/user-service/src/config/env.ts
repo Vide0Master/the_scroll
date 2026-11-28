@@ -30,6 +30,25 @@ export const config = {
 		process.env.INTERNAL_POST_SERVICE_URL ||
 		`http://127.0.0.1:${process.env.PORT_POSTS_SERVICE || 3002}`,
 	internalApiToken: process.env.INTERNAL_API_TOKEN,
+	// `name=url,...` of every service the admin Replicas page polls. In production the host is the
+	// compose service name, which Docker DNS answers with one address per replica.
+	statusTargets: (
+		process.env.STATUS_TARGETS ??
+		[
+			['user-service', process.env.PORT_USERS_SERVICE],
+			['post-service', process.env.PORT_POSTS_SERVICE],
+			['media-service', process.env.PORT_MEDIA_SERVICE],
+			['vector-service', process.env.PORT_VECTOR_SERVICE],
+		]
+			.map(([name, port]) => `${name}=http://127.0.0.1:${port}`)
+			.join(',')
+	)
+		.split(',')
+		.filter(Boolean)
+		.map((entry) => {
+			const [name, url] = entry.trim().split('=');
+			return { name, url };
+		}),
 	// Per 15 minutes. Failed attempts on one login name; all sign-in and registration calls from one IP.
 	authNameAttempts: number('AUTH_NAME_ATTEMPTS', 10),
 	authIpAttempts: number('AUTH_IP_ATTEMPTS', 300),

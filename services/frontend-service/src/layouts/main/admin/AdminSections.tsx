@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AdminReplicas } from '../../../components/admin/AdminReplicas';
 import { AdminMetrics } from '../../../components/admin/AdminMetrics';
 import { AdminPosts } from '../../../components/admin/AdminPosts';
 import { AdminReports } from '../../../components/admin/AdminReports';
@@ -66,6 +67,19 @@ export function AdminMetricsPage() {
 			backTo='/admin'
 		>
 			<AdminMetrics />
+		</SettingsSection>
+	);
+}
+
+export function AdminReplicasPage() {
+	const { t } = useTranslation();
+
+	return (
+		<SettingsSection
+			title={t('admin.tabs.replicas')}
+			backTo='/admin'
+		>
+			<AdminReplicas />
 		</SettingsSection>
 	);
 }

@@ -33,6 +33,8 @@ x-env: &env
   INTERNAL_POST_SERVICE_URL: http://post-service:3022
   INTERNAL_MEDIA_SERVICE_URL: http://media-service:3023
   INTERNAL_VECTOR_SERVICE_URL: http://vector-service:3024
+  # Polled by the admin Replicas page; the names resolve to every replica.
+  STATUS_TARGETS: user-service=http://user-service:3021,post-service=http://post-service:3022,media-service=http://media-service:3023,vector-service=http://vector-service:3024
   INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?set INTERNAL_API_TOKEN}
   USER_SERVICE_COOKIE_SECRET: ${USER_SERVICE_COOKIE_SECRET:?set USER_SERVICE_COOKIE_SECRET}
   APP_PUBLIC_URL: ${APP_PUBLIC_URL:?set APP_PUBLIC_URL}
