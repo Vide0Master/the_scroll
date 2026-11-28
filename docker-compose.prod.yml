@@ -18,6 +18,8 @@ x-env: &env
   POSTGRES_POSTS_SERVICE_DATABASE_URL: postgresql://${POSTGRES_ADMIN}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_POSTS_SERVICE_DB}?schema=public
   POSTGRES_MEDIA_SERVICE_DATABASE_URL: postgresql://${POSTGRES_ADMIN}:${POSTGRES_ADMIN_PASSWORD}@postgres:5432/${POSTGRES_MEDIA_SERVICE_DB}?schema=public
   REDIS_URL: redis://redis:6379
+  # Pool per replica: replicas x pool x 3 database services must stay under Postgres max_connections.
+  DB_POOL_MAX: "6"
   QDRANT_URL: http://qdrant:6333
   PORT_USERS_SERVICE: "3021"
   PORT_POSTS_SERVICE: "3022"
@@ -97,6 +99,12 @@ services:
 
   user-service:
     <<: *service
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3021/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
     build:
       context: .
       dockerfile: docker/service.Dockerfile
@@ -106,6 +114,12 @@ services:
 
   post-service:
     <<: *service
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3022/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
     build:
       context: .
       dockerfile: docker/service.Dockerfile
@@ -115,6 +129,12 @@ services:
 
   media-service:
     <<: *service
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3023/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
     build:
       context: .
       dockerfile: docker/service.Dockerfile
@@ -126,6 +146,12 @@ services:
 
   vector-service:
     <<: *service
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3024/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
     build:
       context: .
       dockerfile: docker/service.Dockerfile
@@ -140,7 +166,15 @@ services:
 
   frontend:
     restart: unless-stopped
-    depends_on: [user-service, post-service, media-service, vector-service]
+    depends_on:
+      user-service:
+        condition: service_healthy
+      post-service:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+      vector-service:
+        condition: service_healthy
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile

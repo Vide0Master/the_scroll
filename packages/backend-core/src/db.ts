@@ -24,7 +24,12 @@ export function createDatabaseClient<T>(
 		throw new Error('Database connection URL is not defined');
 	}
 
-	const adapter = new PrismaPg({ connectionString });
+	// Every replica holds its own pool, so the total is replicas x pool x services: keep it under
+	// Postgres's max_connections (100 by default) by lowering DB_POOL_MAX when scaling out.
+	const adapter = new PrismaPg({
+		connectionString,
+		max: Number(process.env.DB_POOL_MAX) || 10,
+	});
 	const client = new ClientConstructor({ adapter });
 
 	if (!cache?.redisUrl) {

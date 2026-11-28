@@ -1,5 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
-import { createRateLimiter } from '@the-scroll/backend-core';
+import { createSharedRateLimiter, redisUrlFromEnv } from '@the-scroll/backend-core';
 import { MESSAGE_MAX_LENGTH } from '@the-scroll/types';
 import { z } from 'zod';
 import { failResponse, okResponse } from '../../lib/response';
@@ -13,8 +13,13 @@ import {
 
 const sendSchema = z.strictObject({ content: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH) });
 
-// 30 messages a minute per sender (shortcut: in-process, move to Redis with several instances).
-const sendLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
+// 30 messages a minute per sender, counted across all instances.
+const sendLimiter = createSharedRateLimiter({
+	name: 'message-send',
+	max: 30,
+	windowMs: 60 * 1000,
+	redisUrl: redisUrlFromEnv(),
+});
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
 type NameParams = { Params: { userName: string } };
@@ -69,7 +74,7 @@ export const messagesRoutes: FastifyPluginAsync = async (fastify) => {
 
 		const senderID = request.user!.userID;
 
-		if (!sendLimiter.allow(senderID)) {
+		if (!(await sendLimiter.allow(senderID))) {
 			return reply.code(429).send({
 				...failResponse('tooManyAttempts', 'Too many messages. Try again in a minute.'),
 				retryAfter: 60,

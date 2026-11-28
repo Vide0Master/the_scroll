@@ -1,5 +1,5 @@
 import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { createRateLimiter } from '@the-scroll/backend-core';
+import { createSharedRateLimiter, redisUrlFromEnv } from '@the-scroll/backend-core';
 import { Types } from '@the-scroll/types';
 import { config } from '../../config/env';
 import { Prisma } from '../../../prisma/generated/prisma/client';
@@ -28,10 +28,20 @@ import { failResponse, okResponse } from '../../lib/response';
 
 const WINDOW_MS = 15 * 60 * 1000;
 
-// In this process only (shortcut: one instance, move to Redis with several). Behind a proxy
-// `request.ip` is the proxy until `trustProxy` is set, which belongs to the gateway stage.
-const ipLimiter = createRateLimiter({ max: config.authIpAttempts, windowMs: WINDOW_MS });
-const nameLimiter = createRateLimiter({ max: config.authNameAttempts, windowMs: WINDOW_MS });
+// Counted across all instances (Redis). Behind the gateway `request.ip` is the client only with
+// `TRUST_PROXY` set; without it every caller is the proxy.
+const ipLimiter = createSharedRateLimiter({
+	name: 'auth-ip',
+	max: config.authIpAttempts,
+	windowMs: WINDOW_MS,
+	redisUrl: redisUrlFromEnv(),
+});
+const nameLimiter = createSharedRateLimiter({
+	name: 'auth-name',
+	max: config.authNameAttempts,
+	windowMs: WINDOW_MS,
+	redisUrl: redisUrlFromEnv(),
+});
 
 function tooManyAttempts(reply: FastifyReply) {
 	return reply.code(429).send({
@@ -42,7 +52,7 @@ function tooManyAttempts(reply: FastifyReply) {
 
 /** Route guard: every sign-in or registration call counts against its IP. */
 async function limitByIp(request: FastifyRequest, reply: FastifyReply) {
-	if (!ipLimiter.allow(request.ip)) {
+	if (!(await ipLimiter.allow(request.ip))) {
 		return tooManyAttempts(reply);
 	}
 }
@@ -288,7 +298,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 			// count, a correct password clears the count below.
 			const nameKey = String(loginName).toLowerCase();
 
-			if (!nameLimiter.allow(nameKey)) {
+			if (!(await nameLimiter.allow(nameKey))) {
 				return tooManyAttempts(reply);
 			}
 
@@ -306,7 +316,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 					.send(failResponse('accountBanned', 'This account is blocked.'));
 			}
 
-			nameLimiter.reset(nameKey);
+			await nameLimiter.reset(nameKey);
 			const session = await createSession(user.userID);
 
 			setSessionCookie(reply, session.sessionID);

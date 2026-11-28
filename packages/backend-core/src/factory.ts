@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import Fastify, { FastifyInstance, FastifyPluginAsync, FastifyServerOptions } from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyCors from '@fastify/cors';
@@ -40,6 +41,13 @@ export async function createMicroservice(options: MicroserviceConfig) {
 	await app.register(fastifyCors, {
 		origin: allowedOrigins?.length ? allowedOrigins : true,
 		credentials: true,
+	});
+
+	// Which replica answered: in a container the hostname is the container id. Shown to whoever
+	// debugs through the gateway, and the first thing to look at when one replica misbehaves.
+	const replica = hostname();
+	app.addHook('onSend', async (_request, reply) => {
+		reply.header('x-replica', replica);
 	});
 
 	await app.register(fastifyCookie, {

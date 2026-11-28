@@ -1,8 +1,9 @@
 import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
-	createRateLimiter,
+	createSharedRateLimiter,
 	failResponse,
 	okResponse,
+	redisUrlFromEnv,
 	requireRole,
 	MediaUsageError,
 	type MediaUsageClient,
@@ -65,14 +66,20 @@ import {
 } from './popularity';
 import { parseSearchQuery } from './search';
 
-const embeddedPostLimiter = createRateLimiter({
+const embeddedPostLimiter = createSharedRateLimiter({
+	name: 'embedded-posts',
 	max: config.embeddedPostsPerHour,
 	windowMs: 60 * 60 * 1000,
+	redisUrl: redisUrlFromEnv(),
 });
 
-// Reports a person may file per hour; past it the answer is 429 (in this process only: shortcut,
-// one instance, move to Redis with several).
-const reportLimiter = createRateLimiter({ max: 20, windowMs: 60 * 60 * 1000 });
+// Reports a person may file per hour; past it the answer is 429 (counted across all instances).
+const reportLimiter = createSharedRateLimiter({
+	name: 'reports',
+	max: 20,
+	windowMs: 60 * 60 * 1000,
+	redisUrl: redisUrlFromEnv(),
+});
 
 export interface PostsRoutesOptions {
 	userServiceUrl: string;
@@ -283,7 +290,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				semantics.topics,
 			);
 
-			if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
+			if (semantics.embedding && (await embeddedPostLimiter.allow(request.userID!))) {
 				await options.vectors.put(post.postID, semantics.embedding, {
 					text: embeddingText(content || '', alts),
 					authorID: request.userID!,
@@ -365,7 +372,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		}
 
 		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
-		if (semantics.embedding && embeddedPostLimiter.allow(request.userID!)) {
+		if (semantics.embedding && (await embeddedPostLimiter.allow(request.userID!))) {
 			await options.vectors.put(postID, semantics.embedding, {
 				text: embeddingText(content || '', alts),
 				authorID: request.userID!,
@@ -481,7 +488,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 					.send(failResponse('malformedReport', 'A valid reason is needed.'));
 			}
 
-			if (!reportLimiter.allow(request.userID!)) {
+			if (!(await reportLimiter.allow(request.userID!))) {
 				return reply.code(429).send({
 					...failResponse('tooManyReports', 'Too many reports. Try again later.'),
 					retryAfter: 3600,

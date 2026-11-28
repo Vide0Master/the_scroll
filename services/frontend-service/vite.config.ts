@@ -17,6 +17,7 @@ export default defineConfig({
 	server: {
 		port: Number(process.env.PORT_FRONTEND) || 3000,
 		strictPort: true,
+		allowedHosts: ["scroll-dev.vmtech.services"],
 		proxy: {
 			'/api/auth': {
 				target: `http://localhost:${usersPort}`,

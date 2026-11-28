@@ -1,5 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
-import { createRateLimiter } from '@the-scroll/backend-core';
+import { createSharedRateLimiter, redisUrlFromEnv } from '@the-scroll/backend-core';
 import { changeEmailSchema, changeNameSchema, passwordSchema } from '../auth/auth.schemas';
 import {
 	changePassword,
@@ -18,9 +18,13 @@ const changePasswordSchema = z.object({
 	newPassword: passwordSchema,
 });
 
-// Wrong current passwords per account; a right one clears the count. In this process only
-// (shortcut: one instance, move to Redis with several).
-const guessLimiter = createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
+// Wrong current passwords per account; a right one clears the count. Counted across all instances.
+const guessLimiter = createSharedRateLimiter({
+	name: 'account-guess',
+	max: 5,
+	windowMs: 15 * 60 * 1000,
+	redisUrl: redisUrlFromEnv(),
+});
 
 export interface AccountRoutesOptions {
 	media: MediaUsageClient;
@@ -69,7 +73,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 
 		const userID = request.user!.userID;
 
-		if (!guessLimiter.allow(userID)) {
+		if (!(await guessLimiter.allow(userID))) {
 			return reply.code(429).send({
 				...failResponse('tooManyAttempts', 'Too many attempts. Try again later.'),
 				retryAfter: 900,
@@ -89,7 +93,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 				.send(failResponse('wrongPassword', 'The current password is wrong.'));
 		}
 
-		guessLimiter.reset(userID);
+		await guessLimiter.reset(userID);
 		return reply.code(200).send(okResponse());
 	});
 
@@ -110,7 +114,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 
 		const userID = request.user!.userID;
 
-		if (!guessLimiter.allow(userID)) {
+		if (!(await guessLimiter.allow(userID))) {
 			return reply.code(429).send({
 				...failResponse('tooManyAttempts', 'Too many attempts. Try again later.'),
 				retryAfter: 900,
@@ -124,7 +128,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 			return reply.code(failure[0]).send(failure[1]);
 		}
 
-		guessLimiter.reset(userID);
+		await guessLimiter.reset(userID);
 		return reply.code(200).send(okResponse());
 	});
 
@@ -140,7 +144,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 
 		const userID = request.user!.userID;
 
-		if (!guessLimiter.allow(userID)) {
+		if (!(await guessLimiter.allow(userID))) {
 			return reply.code(429).send({
 				...failResponse('tooManyAttempts', 'Too many attempts. Try again later.'),
 				retryAfter: 900,
@@ -166,7 +170,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 				.send(failResponse('mailFailed', 'The email could not be sent. Try again later.'));
 		}
 
-		guessLimiter.reset(userID);
+		await guessLimiter.reset(userID);
 		return reply.code(200).send(okResponse());
 	});
 
@@ -180,7 +184,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (fa
 
 		const userID = request.user!.userID;
 
-		if (!guessLimiter.allow(userID)) {
+		if (!(await guessLimiter.allow(userID))) {
 			return reply.code(429).send({
 				...failResponse('tooManyAttempts', 'Too many attempts. Try again later.'),
 				retryAfter: 900,

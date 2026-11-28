@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
-import { createEventPublisher, EVENT_STREAMS, redisUrlFromEnv } from '@the-scroll/backend-core';
+import {
+	createEventPublisher,
+	createSharedRateLimiter,
+	EVENT_STREAMS,
+	redisUrlFromEnv,
+} from '@the-scroll/backend-core';
 import type { APIRequestContext } from '@playwright/test';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
@@ -87,5 +92,33 @@ test.describe('events over Redis', () => {
 		} finally {
 			await guestApi.delete(vectorInternalUrl(postID), { headers: internalHeaders });
 		}
+	});
+});
+
+test.describe('limits shared between instances', () => {
+	test.skip(!redisUrlFromEnv(), 'needs Redis');
+
+	test('two instances count one allowance, and a reset clears it for both', async () => {
+		const name = `test-${crypto.randomUUID().slice(0, 8)}`;
+		const options = { name, max: 3, windowMs: 60_000, redisUrl: redisUrlFromEnv() };
+		const [a, b] = [createSharedRateLimiter(options), createSharedRateLimiter(options)];
+		const key = crypto.randomUUID();
+
+		const answers = [
+			await a.allow(key),
+			await b.allow(key),
+			await a.allow(key),
+			await b.allow(key),
+		];
+		expect(answers).toEqual([true, true, true, false]);
+
+		await b.reset(key);
+		expect(await a.allow(key)).toBe(true);
+		await a.reset(key);
+	});
+
+	test('without Redis it still limits, in this process', async () => {
+		const limiter = createSharedRateLimiter({ name: 'x', max: 1, windowMs: 60_000 });
+		expect([await limiter.allow('k'), await limiter.allow('k')]).toEqual([true, false]);
 	});
 });

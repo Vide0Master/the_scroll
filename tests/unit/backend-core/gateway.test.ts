@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/naming-convention -- env variable and header names */
+import { hostname } from 'node:os';
 import { expect, test } from '@playwright/test';
 import { createMicroservice } from '../../../packages/backend-core/src/factory';
 
@@ -58,5 +59,10 @@ test.describe('behind the gateway', () => {
 
 		const open = await ask({ CORS_ORIGINS: undefined }, { origin: 'http://localhost:3020' });
 		expect(open.headers['access-control-allow-origin']).toBe('http://localhost:3020');
+	});
+
+	test('every answer names the replica that gave it', async () => {
+		const response = await ask({}, {});
+		expect(response.headers['x-replica']).toBe(hostname());
 	});
 });
