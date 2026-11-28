@@ -28,6 +28,7 @@ const areas = [
 	{ name: 'events', files: 'api/events.spec.ts' },
 	{ name: 'replicas', files: 'api/replicas.spec.ts' },
 	{ name: 'jobs', files: 'api/jobs.spec.ts' },
+	{ name: 'mail', files: 'api/mail.spec.ts' },
 	{
 		name: 'auth',
 		files: [

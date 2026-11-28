@@ -190,6 +190,21 @@ services:
       media-service:
         condition: service_healthy
 
+  # Sends the mails user-service queues in Redis; scale it if the SMTP server is slow.
+  mail-worker:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: docker/service.Dockerfile
+      args:
+        SERVICE: mail-worker
+    environment: *env
+    depends_on:
+      user-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   frontend:
     restart: unless-stopped
     depends_on:

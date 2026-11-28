@@ -144,7 +144,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
 				return reply.code(201).send(
 					okResponse({
 						pendingID: pending.id,
-						status: mail.ok ? ('SENT' as const) : ('FAILED' as const),
+						status: mail.status,
 						error: mail.error,
 					}),
 				);

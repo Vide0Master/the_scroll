@@ -7,6 +7,8 @@ export const EVENT_STREAMS = {
 	notifications: 'scroll:events:notifications',
 	/** post-service -> vector-service: `{ postID }` whose vector pointer must go. */
 	vectorRemoved: 'scroll:events:vector-removed',
+	/** user-service -> mail-worker: `{ kind, to, url, refID? }` of a mail to send. */
+	mail: 'scroll:events:mail',
 } as const;
 
 const STREAM_MAX_LENGTH = 10_000;

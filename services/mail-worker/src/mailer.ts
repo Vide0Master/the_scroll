@@ -1,5 +1,16 @@
 import nodemailer from 'nodemailer';
-import { config } from '../config/env';
+import process from 'node:process';
+
+const config = {
+	isProd: process.env.NODE_ENV === 'production',
+	smtp: {
+		host: process.env.SMTP_HOST,
+		port: Number(process.env.SMTP_PORT) || 587,
+		user: process.env.SMTP_USER,
+		password: process.env.SMTP_PASSWORD,
+		from: process.env.SMTP_FROM || 'The Scroll <no-reply@localhost>',
+	},
+};
 
 export interface MailResult {
 	ok: boolean;
@@ -88,8 +99,8 @@ async function sendLinkMail(mail: LinkMail): Promise<MailResult> {
 	}
 }
 
-export function sendVerificationEmail(to: string, url: string): Promise<MailResult> {
-	return sendLinkMail({
+function verification(to: string, url: string) {
+	return {
 		to,
 		url,
 		subject: 'Confirm your email - The Scroll',
@@ -99,11 +110,11 @@ export function sendVerificationEmail(to: string, url: string): Promise<MailResu
 		text: 'Confirm your email to finish registration:',
 		ignore: 'If you did not register, just ignore this email.',
 		devLabel: 'verification link',
-	});
+	};
 }
 
-export function sendPasswordResetEmail(to: string, url: string): Promise<MailResult> {
-	return sendLinkMail({
+function passwordReset(to: string, url: string) {
+	return {
 		to,
 		url,
 		subject: 'Reset your password - The Scroll',
@@ -113,11 +124,11 @@ export function sendPasswordResetEmail(to: string, url: string): Promise<MailRes
 		text: 'Choose a new password:',
 		ignore: 'If you did not ask for this, ignore this email: your password stays as it is.',
 		devLabel: 'password reset link',
-	});
+	};
 }
 
-export function sendEmailChangeEmail(to: string, url: string): Promise<MailResult> {
-	return sendLinkMail({
+function emailChange(to: string, url: string) {
+	return {
 		to,
 		url,
 		subject: 'Confirm your new email - The Scroll',
@@ -127,5 +138,14 @@ export function sendEmailChangeEmail(to: string, url: string): Promise<MailResul
 		text: 'Confirm your new email:',
 		ignore: 'If you did not ask for this, ignore this email: nothing changes.',
 		devLabel: 'email change link',
-	});
+	};
+}
+
+export type MailKind = 'verification' | 'passwordReset' | 'emailChange';
+
+const templates = { verification, passwordReset, emailChange };
+
+/** Builds the mail for a queued request and hands it to the SMTP server. */
+export function sendMail(kind: MailKind, to: string, url: string): Promise<MailResult> {
+	return sendLinkMail(templates[kind](to, url));
 }

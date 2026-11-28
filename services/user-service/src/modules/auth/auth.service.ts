@@ -2,11 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { hash, compareToHash } from '../../lib/bcrypt';
 import type { MediaUsageClient } from '@the-scroll/backend-core';
-import {
-	sendEmailChangeEmail,
-	sendPasswordResetEmail,
-	sendVerificationEmail,
-} from '../../lib/mailer';
+import { queueMail } from '../../lib/mailQueue';
 import { removeAuthorPosts } from '../../lib/posts';
 import { config } from '../../config/env';
 import { isReservedUserName, NAME_CHANGE_INTERVAL_DAYS } from '@the-scroll/types';
@@ -144,22 +140,26 @@ export async function createPendingRegistration(
 	});
 }
 
-// Sends the link and records whether the mail server accepted it.
+// Queues the link for the mail worker; it reports SENT or FAILED later (`applyMailResult`).
 export async function dispatchVerification(id: string, email: string, token: string) {
 	const url = `${config.appPublicUrl}/auth/verify?token=${encodeURIComponent(token)}`;
-	const result = await sendVerificationEmail(email, url);
+	const result = await queueMail('verification', email, url, id);
 
 	await prisma.pendingRegistration.update({
 		where: { id },
 		data: {
-			mailStatus: result.ok ? MailStatus.SENT : MailStatus.FAILED,
-			mailError: result.ok ? null : (result.error ?? 'Unknown error'),
+			mailStatus: result.queued ? MailStatus.PENDING : MailStatus.FAILED,
+			mailError: result.queued ? null : result.error,
 			lastSentAt: new Date(),
 			sendCount: { increment: 1 },
 		},
 	});
 
-	return result;
+	return {
+		ok: result.queued,
+		status: result.queued ? MailStatus.PENDING : MailStatus.FAILED,
+		error: result.queued ? undefined : result.error,
+	};
 }
 
 export type ResendResult =
@@ -191,7 +191,7 @@ export async function resendVerification(id: string): Promise<ResendResult> {
 	});
 
 	const result = await dispatchVerification(id, pending.email, token);
-	return { ok: true, status: result.ok ? MailStatus.SENT : MailStatus.FAILED };
+	return { ok: true, status: result.status };
 }
 
 export async function getRegistrationStatus(id: string) {
@@ -321,10 +321,10 @@ export async function requestPasswordReset(email: string): Promise<void> {
 	]);
 
 	const url = `${config.appPublicUrl}/auth/reset?token=${encodeURIComponent(token)}`;
-	const result = await sendPasswordResetEmail(user.email, url);
+	const result = await queueMail('passwordReset', user.email, url);
 
-	if (!result.ok) {
-		console.error('Password reset email was not sent:', result.error);
+	if (!result.queued) {
+		console.error('Password reset email was not queued:', result.error);
 	}
 }
 
@@ -530,11 +530,11 @@ export async function requestEmailChange(
 	]);
 
 	const url = `${config.appPublicUrl}/auth/email?token=${encodeURIComponent(token)}`;
-	const mail = await sendEmailChangeEmail(newEmail, url);
+	const mail = await queueMail('emailChange', newEmail, url, userID);
 
-	if (!mail.ok) {
+	if (!mail.queued) {
 		await prisma.emailChange.deleteMany({ where: { userID } });
-		throw new Error(mail.error ?? 'Email was not sent.');
+		throw new Error(mail.error);
 	}
 
 	return { result: 'ok' };
@@ -573,4 +573,29 @@ export async function confirmEmailChange(token: string): Promise<boolean> {
 
 		return true;
 	});
+}
+
+/**
+ * Applies the mail worker's report. A registration mail records SENT or FAILED; a failed
+ * email-change mail drops the pending change (as a synchronous failure used to), so the person
+ * can ask again without waiting for the link to expire.
+ */
+export async function applyMailResult(
+	kind: 'verification' | 'emailChange',
+	refID: string,
+	ok: boolean,
+	error?: string,
+) {
+	if (kind === 'verification') {
+		await prisma.pendingRegistration.updateMany({
+			// CONFIRMED stays: the link may already have been opened.
+			where: { id: refID, mailStatus: MailStatus.PENDING },
+			data: {
+				mailStatus: ok ? MailStatus.SENT : MailStatus.FAILED,
+				mailError: ok ? null : (error ?? 'Unknown error'),
+			},
+		});
+	} else if (!ok) {
+		await prisma.emailChange.deleteMany({ where: { userID: refID } });
+	}
 }

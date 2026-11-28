@@ -5,6 +5,7 @@ import { config } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { failResponse, okResponse } from '../../lib/response';
 import { isBlockedEitherWay } from '../blocks/blocks.service';
+import { applyMailResult } from '../auth/auth.service';
 import { createNotification } from './notifications.service';
 
 export const batchSchema = z.strictObject({
@@ -18,6 +19,13 @@ export const batchSchema = z.strictObject({
 			}),
 		)
 		.max(50),
+});
+
+const mailResultSchema = z.strictObject({
+	kind: z.enum(['verification', 'emailChange']),
+	refID: z.string().min(1).max(64),
+	ok: z.boolean(),
+	error: z.string().max(500).optional(),
 });
 
 /**
@@ -39,6 +47,24 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 
 			// One unknown account must not sink the rest of the batch.
 			await Promise.allSettled(parsed.data.items.map((item) => createNotification(item)));
+
+			return reply.code(200).send(okResponse());
+		},
+	);
+
+	// The mail worker's report on a registration or email-change mail.
+	fastify.post(
+		'/mail-result',
+		{ preHandler: [requireInternalToken(config.internalApiToken)] },
+		async (request, reply) => {
+			const parsed = mailResultSchema.safeParse(request.body);
+
+			if (!parsed.success) {
+				return reply.code(400).send(failResponse('malformed', 'The report is invalid.'));
+			}
+
+			const { kind, refID, ok, error } = parsed.data;
+			await applyMailResult(kind, refID, ok, error);
 
 			return reply.code(200).send(okResponse());
 		},

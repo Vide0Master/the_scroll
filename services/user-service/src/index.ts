@@ -2,7 +2,6 @@ import process from 'node:process';
 import { consumeEvents, EVENT_STREAMS, redisUrlFromEnv } from '@the-scroll/backend-core';
 import { config } from './config/env';
 import { buildApp } from './app';
-import { verifyMailer } from './lib/mailer';
 import { batchSchema } from './modules/notifications/internal.routes';
 import { createNotification } from './modules/notifications/notifications.service';
 
@@ -27,7 +26,6 @@ async function start() {
 				}
 			},
 		});
-		await verifyMailer((message) => app.log.info(message));
 	} catch (err) {
 		app.log.error(err);
 		process.exit(1);

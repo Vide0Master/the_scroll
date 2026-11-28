@@ -13,12 +13,6 @@ if (!cookieSecret) {
 	throw new Error('USER_SERVICE_COOKIE_SECRET is undefined');
 }
 
-const smtpHost = process.env.SMTP_HOST;
-
-if (isProd && !smtpHost) {
-	throw new Error('SMTP_HOST is undefined');
-}
-
 const number = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
 
 export const config = {
@@ -55,11 +49,4 @@ export const config = {
 	appPublicUrl: process.env.APP_PUBLIC_URL || 'http://localhost:3000',
 	// Follows the public address: a Secure cookie is not stored over plain http (dev on localhost).
 	cookieSecure: (process.env.APP_PUBLIC_URL ?? '').startsWith('https://'),
-	smtp: {
-		host: smtpHost,
-		port: Number(process.env.SMTP_PORT) || 587,
-		user: process.env.SMTP_USER,
-		password: process.env.SMTP_PASSWORD,
-		from: process.env.SMTP_FROM || 'The Scroll <no-reply@localhost>',
-	},
 };
