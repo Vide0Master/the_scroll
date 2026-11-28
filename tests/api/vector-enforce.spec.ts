@@ -63,13 +63,16 @@ test.describe('vector integrity in enforce mode', () => {
 		const [{ text, vector }, other] = samples;
 		const author = crypto.randomUUID();
 		const postID = crypto.randomUUID();
+		let lastWasViolation = false;
 		const put = async (vectorToSend: number[]) => {
 			const response = await guestApi.put(`${ENFORCING}/${postID}`, {
 				headers: internalHeaders,
 				data: { modelID: MODEL, vector: vectorToSend, text, authorID: author },
 			});
 			expect(response.status()).toBe(200);
-			return (await response.json()).verdict as string;
+			const body = await response.json();
+			lastWasViolation = body.isViolation as boolean;
+			return body.verdict as string;
 		};
 		const found = async () => {
 			const response = await userApi.post(`${API_URL}/vectors/search`, {
@@ -82,10 +85,13 @@ test.describe('vector integrity in enforce mode', () => {
 
 		try {
 			expect(await put(vector)).toBe('verified');
+			expect(lastWasViolation).toBe(false);
 			expect(await found()).toBe(true);
 
 			// The post is edited and a forged vector comes with the new text.
 			expect(await put(other.vector)).toBe('rejected');
+			// Enforcing, so post-service would record a violation for it.
+			expect(lastWasViolation).toBe(true);
 			expect(await found()).toBe(false);
 		} finally {
 			await guestApi.delete(`${ENFORCING}/${postID}`, { headers: internalHeaders });

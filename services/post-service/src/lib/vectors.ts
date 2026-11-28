@@ -7,6 +7,16 @@ import type { PostEmbedding } from '@the-scroll/types';
 
 export type EmbeddingCheck = 'ok' | 'invalid' | 'unavailable';
 
+/** `isViolation`: vector-service enforced its check and the vector did not match the text. */
+export interface VectorPutOutcome {
+	isViolation: boolean;
+}
+
+export interface AuditResult {
+	result: 'match' | 'mismatch' | 'unverifiable';
+	cosine?: number;
+}
+
 export interface VectorOrigin {
 	text: string;
 	authorID: string;
@@ -17,7 +27,9 @@ export interface VectorClient {
 	/** Is this vector one that vector-service would accept (known model, size, unit length)? */
 	check(embedding: PostEmbedding): Promise<EmbeddingCheck>;
 	/** `text` and `authorID` let vector-service check that the vector really describes the text. */
-	put(postID: string, embedding: PostEmbedding, origin: VectorOrigin): Promise<void>;
+	put(postID: string, embedding: PostEmbedding, origin: VectorOrigin): Promise<VectorPutOutcome>;
+	/** A moderator's audit: does the stored vector of this post match its text? */
+	audit(postID: string, text: string): Promise<AuditResult>;
 	remove(postID: string): Promise<void>;
 }
 
@@ -67,7 +79,22 @@ export function createVectorClient(options: {
 
 			if (response && !response.ok) {
 				console.error(`Vector for ${postID} was refused: status ${response.status}`);
+				return { isViolation: false };
 			}
+
+			const body = (await response?.json().catch(() => null)) as {
+				isViolation?: boolean;
+			} | null;
+
+			return { isViolation: body?.isViolation === true };
+		},
+		async audit(postID, text) {
+			const response = await call('POST', `/${postID}/audit`, { text });
+			const body = response?.ok
+				? ((await response.json().catch(() => null)) as AuditResult | null)
+				: null;
+
+			return body?.result ? body : { result: 'unverifiable' };
 		},
 		async remove(postID) {
 			// Nobody waits for the answer of a removal, so it is queued when Redis can take it.

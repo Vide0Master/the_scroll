@@ -27,7 +27,7 @@ export function useSearchSuggestions(query: string): Suggestions {
 		// Waits for a pause in typing so each keystroke doesn't send requests.
 		const timer = setTimeout(() => {
 			Promise.all([
-				users ? api.users.search(users).catch(() => null) : null,
+				users ? api.users.search(users, { hints: true }).catch(() => null) : null,
 				tags ? api.posts.tags(tags).catch(() => null) : null,
 			]).then(([userResponse, tagResponse]) => {
 				if (isActive) {

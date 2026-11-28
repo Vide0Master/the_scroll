@@ -97,6 +97,9 @@ enum ReportReason {
   HARASSMENT
   ILLEGAL
   OTHER
+  // The post was shown by the For you feed but has nothing to do with the reader's interests;
+  // a moderator can audit its vector against its text.
+  OFF_TOPIC
 }
 
 enum ReportStatus {
@@ -147,4 +150,28 @@ model Repost {
 
   @@id([postID, userID])
   @@index([userID, createdAt(sort: Desc)])
+}
+
+enum ViolationSource {
+  // vector-service rejected the vector at post time (it did not match the text).
+  AUTO
+  // A moderator audited a reported post and its stored vector did not match its text.
+  AUDIT
+}
+
+// One caught forged vector. Kept for ever: expired and cancelled ones stay as history. The penalty
+// is derived from the rows (see `penalties/ladder.ts`), never stored, so a cancelled violation
+// lowers it at once. `authorID` is a user-service id, not a foreign key.
+model VectorViolation {
+  id            String          @id @default(uuid())
+  authorID      String
+  postID        String
+  source        ViolationSource
+  cosine        Float?
+  moderatorID   String?
+  createdAt     DateTime        @default(now())
+  cancelledAt   DateTime?
+  cancelledByID String?
+
+  @@index([authorID, createdAt(sort: Desc)])
 }

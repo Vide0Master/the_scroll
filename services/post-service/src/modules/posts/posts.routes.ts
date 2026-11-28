@@ -13,6 +13,13 @@ import { fetchFollowingIDs } from '../../lib/following';
 import { fetchHiddenIDs, isBlockedBetween } from '../../lib/relations';
 import type { Notifier } from '../../lib/notifier';
 import type { VectorClient } from '../../lib/vectors';
+import {
+	auditPost,
+	cancelViolation,
+	listViolations,
+	penalizedAuthorIDs,
+	reactToRejectedVector,
+} from '../penalties/penalties';
 import { batchSchema, semanticsSchema } from './semantics';
 import { config } from '../../config/env';
 import {
@@ -216,6 +223,31 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		return token ? fetchHiddenIDs(options.userServiceUrl, token) : [];
 	};
 
+	// Accounts under a vector penalty are left out of lists for people who do not follow them
+	// (feed, search, hashtags, the For you candidates); profiles, threads and followers' views
+	// are untouched. `hiddenOf` plus this is what a list excludes.
+	const hiddenInLists = async (request: FastifyRequest): Promise<string[]> => {
+		const hidden = await hiddenOf(request);
+		const penalized = await penalizedAuthorIDs();
+
+		if (penalized.size === 0) {
+			return hidden;
+		}
+
+		const token = request.cookies.accessToken;
+		const followed = new Set(
+			(token ? await fetchFollowingIDs(options.userServiceUrl, token) : null) ?? [],
+		);
+		const viewerID = await viewerOf(request);
+
+		// The author still sees their own posts.
+		if (viewerID) {
+			followed.add(viewerID);
+		}
+
+		return [...hidden, ...[...penalized].filter((id) => !followed.has(id))];
+	};
+
 	// Listings are public, but a signed-in viewer also learns which posts they liked. A missing or
 	// stale session just means "nobody": it must not turn a public read into a 401.
 	const viewerOf = async (request: FastifyRequest): Promise<string | null> => {
@@ -291,10 +323,14 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			);
 
 			if (semantics.embedding && (await embeddedPostLimiter.allow(request.userID!))) {
-				await options.vectors.put(post.postID, semantics.embedding, {
+				const outcome = await options.vectors.put(post.postID, semantics.embedding, {
 					text: embeddingText(content || '', alts),
 					authorID: request.userID!,
 				});
+
+				if (outcome.isViolation) {
+					await reactToRejectedVector(request.userID!, post.postID, options.notifier);
+				}
 			}
 
 			return reply.code(201).send(
@@ -373,10 +409,14 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 
 		// Only after the ownership-checked update: nobody may overwrite another author's pointer.
 		if (semantics.embedding && (await embeddedPostLimiter.allow(request.userID!))) {
-			await options.vectors.put(postID, semantics.embedding, {
+			const outcome = await options.vectors.put(postID, semantics.embedding, {
 				text: embeddingText(content || '', alts),
 				authorID: request.userID!,
 			});
+
+			if (outcome.isViolation) {
+				await reactToRejectedVector(request.userID!, postID, options.notifier);
+			}
 		}
 
 		return reply.code(200).send(
@@ -470,6 +510,47 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 		},
 	);
 
+	// A moderator audits a reported post: its stored vector against its text. Only a mismatch
+	// found here (never an opinion) counts as a violation of the author.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.post<{ Params: { postID: string } }>(
+		'/:postID/audit',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
+		async (request, reply) => {
+			const { postID } = request.params;
+
+			if (postID.length === 0 || postID.length > 64) {
+				return reply.code(400).send(failResponse('malformedPostID', 'Post id is invalid.'));
+			}
+
+			const outcome = await auditPost(postID, request.userID!, options);
+
+			return outcome.result === 'notFound'
+				? reply.code(404).send(failResponse('postNotFound', 'Post not found.'))
+				: reply.code(200).send(okResponse(outcome));
+		},
+	);
+
+	// The violation ledger: newest first, cancelled ones included and marked.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.get<{ Querystring: { authorID?: string } }>(
+		'/admin/violations',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
+		async (request, reply) =>
+			reply.code(200).send({ violations: await listViolations(request.query.authorID) }),
+	);
+
+	// A moderator may withdraw a violation; it stays in the history and stops counting.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.delete<{ Params: { id: string } }>(
+		'/admin/violations/:id',
+		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
+		async (request, reply) =>
+			(await cancelViolation(request.params.id, request.userID!))
+				? reply.code(200).send(okResponse())
+				: reply.code(404).send(failResponse('notFound', 'Violation not found.')),
+	);
+
 	// Flags someone else's post to the moderators. Needs a session; the reporter stays hidden from
 	// everybody, moderators included.
 	// eslint-disable-next-line @typescript-eslint/naming-convention
@@ -535,7 +616,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			parsed.data.ids,
 			options.userServiceUrl,
 			await viewerOf(request),
-			await hiddenOf(request),
+			await hiddenInLists(request),
 		);
 
 		return reply.code(200).send(okResponse({ posts }));
@@ -654,7 +735,12 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 	fastify.get<{ Querystring: { limit?: string } }>('/trending', async (request, reply) => {
 		const limit = Math.min(Math.max(Number(request.query.limit) || 5, 1), 20);
 		const trends = await getTrends(limit);
-		const users = await resolveTrendingUsers(trends.users, options.userServiceUrl);
+		// People under a vector penalty are not suggested.
+		const penalized = await penalizedAuthorIDs();
+		const users = await resolveTrendingUsers(
+			trends.users.filter((entry) => !penalized.has(entry.userID)),
+			options.userServiceUrl,
+		);
 
 		return reply.code(200).send({ tags: trends.tags, users });
 	});
@@ -873,7 +959,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				options.userServiceUrl,
 				await viewerOf(request),
 				after,
-				await hiddenOf(request),
+				await hiddenInLists(request),
 			);
 
 			return reply.code(200).send(page);
@@ -924,7 +1010,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				options.userServiceUrl,
 				await viewerOf(request),
 				after,
-				await hiddenOf(request),
+				await hiddenInLists(request),
 			);
 
 			return reply.code(200).send(page);
@@ -973,7 +1059,7 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 				authorIDs,
 				request.userID ?? (await viewerOf(request)),
 				after,
-				await hiddenOf(request),
+				await hiddenInLists(request),
 			);
 
 			return reply.code(200).send(page);

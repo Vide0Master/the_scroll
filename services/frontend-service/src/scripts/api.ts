@@ -356,7 +356,8 @@ export const api = {
 		},
 		search: async (
 			query: string,
-			options?: { match?: 'prefix' | 'contains'; limit?: number },
+			/** `hints`: suggestions while typing, which leave out accounts under a penalty. */
+			options?: { match?: 'prefix' | 'contains'; limit?: number; hints?: boolean },
 		) => {
 			const response = await apiClient.get<Types['api']['users']['search']['res']>(
 				`/users/search/${encodeURIComponent(query)}`,
@@ -553,6 +554,12 @@ export const api = {
 				await apiClient.get<Types['api']['posts']['reports']['res']>(
 					'/posts/admin/reports',
 				);
+			return response.data;
+		},
+		audit: async (postID: string) => {
+			const response = await apiClient.post<Types['api']['posts']['audit']['res']>(
+				`/posts/${postID}/audit`,
+			);
 			return response.data;
 		},
 		dismissReports: async (postID: string) => {

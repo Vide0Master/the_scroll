@@ -7,6 +7,7 @@ import {
 	searchUsers,
 	setUserRoles,
 } from './users.service';
+import { fetchPenalizedIDs } from '../../lib/posts';
 import { failResponse } from '../../lib/response';
 import { requireRole } from '../../plugins/requireRole';
 import { rolesUpdateSchema } from './roles.schema';
@@ -59,7 +60,7 @@ export const usersRoutes: FastifyPluginAsync = async (fastify) => {
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		Params: { query: string };
 		// eslint-disable-next-line @typescript-eslint/naming-convention
-		Querystring: { match?: string; limit?: string };
+		Querystring: { match?: string; limit?: string; hints?: string };
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		Reply: Types['api']['users']['search']['res'];
 	}>('/search/:query', async (request, reply) => {
@@ -73,7 +74,15 @@ export const usersRoutes: FastifyPluginAsync = async (fastify) => {
 		const limit = Math.min(Math.max(Number(request.query.limit) || 8, 1), 30);
 		const match = request.query.match === 'contains' ? 'contains' : 'prefix';
 
-		return reply.code(200).send({ users: await searchUsers(query, { match, limit }) });
+		const found = await searchUsers(query, { match, limit });
+
+		// Suggestions while typing leave out accounts under a penalty; people search keeps them.
+		if (request.query.hints !== 'true' || found.length === 0) {
+			return reply.code(200).send({ users: found });
+		}
+
+		const penalized = new Set(await fetchPenalizedIDs());
+		return reply.code(200).send({ users: found.filter((user) => !penalized.has(user.userID)) });
 	});
 
 	// Two segments after /users: the account, then what is changed on it.

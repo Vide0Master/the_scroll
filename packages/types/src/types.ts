@@ -170,7 +170,14 @@ export interface FeedPost {
 }
 
 /** Why a post is reported; mirrored (uppercase) by `ReportReason` in post-service's schema. */
-export const REPORT_REASONS = ['spam', 'abuse', 'harassment', 'illegal', 'other'] as const;
+export const REPORT_REASONS = [
+	'spam',
+	'abuse',
+	'harassment',
+	'illegal',
+	'other',
+	'off_topic',
+] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export const REPORT_NOTE_MAX_LENGTH = 500;
 
@@ -596,6 +603,17 @@ export interface Types {
 			byHashtag: {
 				req: { tag: string; limit?: number; cursor?: string };
 				res: { posts: FeedPost[]; nextCursor?: string; errorDetails?: BaseErrorResponse };
+			};
+			/** A moderator audits a post's stored vector against its text; a mismatch is a violation. */
+			audit: {
+				res: {
+					success: boolean;
+					result?: 'match' | 'mismatch' | 'unverifiable';
+					cosine?: number;
+					isNewViolation?: boolean;
+					level?: number;
+					errorDetails?: BaseErrorResponse;
+				};
 			};
 			getOne: {
 				req: { id: string };

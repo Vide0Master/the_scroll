@@ -177,6 +177,11 @@ export const ua: TranslationKeys = {
 			count: 'Скарг: {{count}}',
 			dismiss: 'Залишити пост, закрити скарги',
 			dismissFailed: 'Не вдалося закрити скарги. Спробуйте ще раз.',
+			audit: 'Перевірити вектор',
+			auditMatch: 'Вектор відповідає тексту.',
+			auditMismatch: 'Вектор не відповідає тексту: порушення записано (рівень {{level}}).',
+			auditUnverifiable: 'Нічого порівнювати (немає вектора або інша модель).',
+			auditFailed: 'Не вдалося виконати перевірку.',
 		},
 		messageReports: {
 			loadError: 'Не вдалося завантажити скарги. Спробуйте пізніше.',
@@ -313,6 +318,8 @@ export const ua: TranslationKeys = {
 			harassment: 'Переслідування або погрози',
 			illegal: 'Незаконний вміст',
 			other: 'Щось інше',
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			off_topic: 'Показано в «Для вас», але не стосується моїх інтересів',
 		},
 		reportNote: 'Що ще варто знати модераторам (необов’язково)',
 		reportSend: 'Надіслати скаргу',

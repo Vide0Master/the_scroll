@@ -6,6 +6,7 @@ import {
 	type MediaUsageClient,
 } from '@the-scroll/backend-core';
 import type { VectorClient } from '../../lib/vectors';
+import { penalizedAuthorIDs } from '../penalties/penalties';
 import { removeAuthorData } from '../posts/posts.service';
 
 export interface InternalRoutesOptions {
@@ -34,5 +35,12 @@ export const internalRoutes: FastifyPluginAsync<InternalRoutesOptions> = async (
 			await removeAuthorData(userID, options.media, options.vectors);
 			return reply.code(200).send(okResponse());
 		},
+	);
+	// Who is under a penalty now; user-service leaves them out of search hints.
+	fastify.get(
+		'/penalties/active',
+		{ preHandler: requireInternalToken(options.token) },
+		async (_request, reply) =>
+			reply.code(200).send(okResponse({ userIDs: [...(await penalizedAuthorIDs())] })),
 	);
 };

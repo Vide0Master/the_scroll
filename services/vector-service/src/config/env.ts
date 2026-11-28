@@ -62,7 +62,7 @@ export const config = {
 		// sqrt(2 - 2 * 0.9999) = 0.014.
 		minCosine: Number(process.env.VECTOR_VERIFY_MIN_COSINE ?? 0.9999),
 		// Share of posts re-checked for an account that has earned trust; the rest are accepted as is.
-		trustedAuditRate: Number(process.env.VECTOR_TRUSTED_AUDIT_RATE ?? 0.05),
+		trustedAuditRate: Number(process.env.VECTOR_TRUSTED_AUDIT_RATE ?? 0.01),
 		// Passed checks in a row before an account counts as trusted; a failed check resets it.
 		trustAfter: Number(process.env.VECTOR_TRUST_AFTER ?? 20),
 	},

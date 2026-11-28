@@ -95,6 +95,7 @@ const areas = [
 			'api/post-semantics.spec.ts',
 			'api/vector-integrity.spec.ts',
 			'api/vector-enforce.spec.ts',
+			'api/penalties.spec.ts',
 			'e2e/embedding.spec.ts',
 			'e2e/for-you.spec.ts',
 			'api/limits.spec.ts',
@@ -125,7 +126,7 @@ export default defineConfig({
 				cwd: root,
 				// These specs index hand-made vectors (unit axes), which enforce would reject.
 				// Shadow still reports verdicts, which is what api/vector-integrity.spec.ts reads.
-				env: { VECTOR_VERIFY: 'shadow', AUTH_IP_ATTEMPTS: '100000' },
+				env: { VECTOR_VERIFY: 'shadow', AUTH_IP_ATTEMPTS: '100000', PENALTY_CACHE_MS: '0' },
 				url: baseURL,
 				// Use the stack from `npm run dev` when it is already up.
 				reuseExistingServer: true,

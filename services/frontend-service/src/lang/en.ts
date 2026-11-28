@@ -175,6 +175,12 @@ export const en = {
 			count: '{{count}} reports',
 			dismiss: 'Keep the post, close reports',
 			dismissFailed: 'Could not close the reports. Try again.',
+			audit: 'Audit vector',
+			auditMatch: 'The vector matches the text.',
+			auditMismatch:
+				'The vector does not match the text: violation recorded (level {{level}}).',
+			auditUnverifiable: 'Nothing to compare (no vector, another model).',
+			auditFailed: 'The audit could not run.',
 		},
 		messageReports: {
 			loadError: 'Could not load the reports. Try again later.',
@@ -334,6 +340,8 @@ export const en = {
 			harassment: 'Harassment or threats',
 			illegal: 'Illegal content',
 			other: 'Something else',
+			// eslint-disable-next-line @typescript-eslint/naming-convention
+			off_topic: 'Shown to me by For you, but unrelated to my interests',
 		},
 		reportNote: 'Anything the moderators should know (optional)',
 		reportSend: 'Send report',

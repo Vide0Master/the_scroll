@@ -21,3 +21,22 @@ export async function removeAuthorPosts(userID: string): Promise<void> {
 		throw new Error(`post-service refused to remove the posts: status ${response.status}`);
 	}
 }
+
+/** Accounts under a vector penalty (post-service decides); empty when it cannot be asked. */
+export async function fetchPenalizedIDs(): Promise<string[]> {
+	if (!config.internalApiToken) {
+		return [];
+	}
+
+	try {
+		const response = await fetch(`${config.internalPostServiceUrl}/internal/penalties/active`, {
+			headers: { [INTERNAL_TOKEN_HEADER]: config.internalApiToken },
+			signal: AbortSignal.timeout(3000),
+		});
+		const data = (await response.json()) as { userIDs?: string[] };
+
+		return response.ok && Array.isArray(data.userIDs) ? data.userIDs : [];
+	} catch {
+		return [];
+	}
+}

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { failResponse, okResponse, requireInternalToken } from '@the-scroll/backend-core';
 import { config } from '../../config/env';
 import { embeddingSchema } from '../../lib/vector';
-import { createIntegrity } from '../../lib/integrity';
-import { deleteUnauditedOf, deleteVector, upsertVector } from '../../lib/qdrant';
+import { cosine, createIntegrity } from '../../lib/integrity';
+import { deleteUnauditedOf, deleteVector, fetchVector, upsertVector } from '../../lib/qdrant';
 import { createRedisReputations } from '../../lib/reputationStore';
 import { createRepeatDetector, createVerdictCounter } from '../../lib/stats';
 import { createWorkerVerifier } from '../../lib/verifierPool';
@@ -16,11 +16,12 @@ const contextSchema = z.object({
 	authorID: z.string().min(1).max(64).optional(),
 });
 
+const embed = createWorkerVerifier(config.verify.modelDir);
 const verdicts = createVerdictCounter(config.redisUrl);
 const decide = createIntegrity({
 	...config.verify,
 	verifiedModelID: config.verify.modelID,
-	embed: createWorkerVerifier(config.verify.modelDir),
+	embed,
 	isRepeat: createRepeatDetector(config.redisUrl),
 	count: verdicts.count,
 	reputations: createRedisReputations(config.redisUrl),
@@ -74,7 +75,53 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 			await deleteUnauditedOf(context.data.authorID);
 		}
 
-		return reply.code(200).send(okResponse({ verdict: decision.verdict }));
+		// A forged vector, caught while the server enforces: post-service records the violation.
+		const isViolation = decision.verdict === 'rejected' && config.verify.mode === 'enforce';
+
+		return reply.code(200).send(okResponse({ verdict: decision.verdict, isViolation }));
+	});
+
+	/**
+	 * A moderator's audit of one post: recompute the vector from its text and compare it with the
+	 * stored pointer. The result goes back to the caller and is not kept here. `unverifiable` means
+	 * nothing could be compared (no pointer, another model, no text), which proves nothing.
+	 */
+	fastify.post('/vectors/:postID/audit', async (request, reply) => {
+		const postID = postIDSchema.safeParse((request.params as { postID: string }).postID);
+		const text = z
+			.string()
+			.min(1)
+			.max(10_000)
+			.safeParse((request.body as { text?: unknown })?.text);
+
+		if (!postID.success || !text.success) {
+			return reply
+				.code(400)
+				.send(failResponse('invalidVector', 'Post id or text is invalid.'));
+		}
+
+		const stored = await fetchVector(postID.data);
+
+		if (!stored || stored.modelID !== config.verify.modelID) {
+			return reply.code(200).send(okResponse({ result: 'unverifiable' as const }));
+		}
+
+		try {
+			const similarity = cosine(stored.vector, await embed(text.data));
+
+			return reply.code(200).send(
+				okResponse({
+					result:
+						similarity >= config.verify.minCosine
+							? ('match' as const)
+							: ('mismatch' as const),
+					cosine: similarity,
+				}),
+			);
+		} catch (error) {
+			console.error('[audit] could not run', error);
+			return reply.code(200).send(okResponse({ result: 'unverifiable' as const }));
+		}
 	});
 
 	/** How many posts got each verdict since the counters began. */

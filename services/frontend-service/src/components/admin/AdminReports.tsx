@@ -11,6 +11,7 @@ export function AdminReports() {
 	const [reports, setReports] = useState<ReportedPost[] | null>(null);
 	const [hasError, setHasError] = useState(false);
 	const [failedID, setFailedID] = useState<string | null>(null);
+	const [audits, setAudits] = useState<Record<string, string>>({});
 
 	useEffect(() => {
 		let isActive = true;
@@ -36,6 +37,23 @@ export function AdminReports() {
 			drop(postID);
 		} catch {
 			setFailedID(postID);
+		}
+	};
+
+	/** The server recomputes the vector from the text; only a mismatch it finds counts against the author. */
+	const audit = async (postID: string) => {
+		try {
+			const response = await api.posts.audit(postID);
+			const text =
+				response.result === 'mismatch'
+					? t('admin.reports.auditMismatch', { level: response.level ?? 0 })
+					: response.result === 'match'
+						? t('admin.reports.auditMatch')
+						: t('admin.reports.auditUnverifiable');
+
+			setAudits((current) => ({ ...current, [postID]: text }));
+		} catch {
+			setAudits((current) => ({ ...current, [postID]: t('admin.reports.auditFailed') }));
 		}
 	};
 
@@ -80,6 +98,15 @@ export function AdminReports() {
 						>
 							{t('admin.reports.dismiss')}
 						</Button>
+						<Button
+							type='button'
+							onClick={() => void audit(post.postID)}
+						>
+							{t('admin.reports.audit')}
+						</Button>
+						{audits[post.postID] && (
+							<span className='text-sm text-muted'>{audits[post.postID]}</span>
+						)}
 						{failedID === post.postID && (
 							<span
 								role='alert'

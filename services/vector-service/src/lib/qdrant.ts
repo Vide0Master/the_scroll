@@ -100,3 +100,22 @@ export async function searchVectors(
 
 	return found.result.map((hit) => ({ postID: hit.payload.postID, score: hit.score }));
 }
+
+/** The stored vector of a post and the model that made it, or null when it has no pointer. */
+export async function fetchVector(
+	postID: string,
+): Promise<{ modelID: string; vector: number[] } | null> {
+	for (const modelID of config.models.keys()) {
+		const name = await ensureCollection(modelID);
+		const found = (await call('POST', `/collections/${name}/points`, {
+			ids: [postID],
+			with_vector: true, // eslint-disable-line @typescript-eslint/naming-convention
+		})) as { result: { vector: number[] }[] };
+
+		if (found.result[0]?.vector) {
+			return { modelID, vector: found.result[0].vector };
+		}
+	}
+
+	return null;
+}
