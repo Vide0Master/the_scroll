@@ -224,6 +224,17 @@ export type NotificationType = 'FOLLOW' | 'REPLY' | 'MENTION' | 'LIKE' | 'REPOST
 /** Longest direct message, in characters. */
 export const MESSAGE_MAX_LENGTH = 2000;
 
+/** Names kept for the platform's own account; nobody can register or rename to them. */
+const RESERVED_USER_NAMES = ['thescroll'];
+
+/**
+ * Whether a username is reserved, or only differs from a reserved one by case or by `_`, `-` and
+ * `.` ("The_Scroll"), which would pass for the platform's account.
+ */
+export function isReservedUserName(userName: string): boolean {
+	return RESERVED_USER_NAMES.includes(userName.toLowerCase().replace(/[_.-]/g, ''));
+}
+
 /** An account may change its name, and its email, once per this many days. */
 export const NAME_CHANGE_INTERVAL_DAYS = 30;
 

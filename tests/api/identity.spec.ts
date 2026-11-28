@@ -89,6 +89,21 @@ test.describe('change username', () => {
 		}
 	});
 
+	test('refuses the platform name and its look-alikes', async ({ playwright, otherAccount }) => {
+		const api = await signIn(playwright, otherAccount);
+
+		try {
+			for (const userName of ['thescroll', 'TheScroll', 'the_scroll']) {
+				const response = await api.put(`${API_URL}/users/me/username`, {
+					data: { userName, password: otherAccount.password },
+				});
+				expect(response.status(), userName).toBe(409);
+			}
+		} finally {
+			await api.dispose();
+		}
+	});
+
 	test('needs a session', async ({ guestApi }) => {
 		const response = await guestApi.put(`${API_URL}/users/me/username`, {
 			data: { userName: 'someone_new', password: 'x' },

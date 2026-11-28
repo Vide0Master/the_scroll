@@ -296,3 +296,12 @@ test.describe('registration availability', () => {
 		}
 	});
 });
+
+test.describe('reserved usernames', () => {
+	test('the platform name is never available, nor its look-alikes', async ({ guestApi }) => {
+		for (const username of ['thescroll', 'TheScroll', 'the_scroll']) {
+			const response = await guestApi.post(`${API_URL}/auth/check`, { data: { username } });
+			expect((await response.json()).usernameAvailable, username).toBe(false);
+		}
+	});
+});

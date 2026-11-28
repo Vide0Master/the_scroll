@@ -9,7 +9,7 @@ import {
 } from '../../lib/mailer';
 import { removeAuthorPosts } from '../../lib/posts';
 import { config } from '../../config/env';
-import { NAME_CHANGE_INTERVAL_DAYS } from '@the-scroll/types';
+import { isReservedUserName, NAME_CHANGE_INTERVAL_DAYS } from '@the-scroll/types';
 import { MailStatus } from '../../../prisma/generated/prisma/client';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -72,7 +72,8 @@ export async function checkAvailability(email?: string, username?: string) {
 				where: { userName: username, ...activePending },
 			}),
 		]);
-		result.usernameAvailable = user === null && pending === null;
+		result.usernameAvailable =
+			user === null && pending === null && !isReservedUserName(username);
 	}
 
 	return result;
@@ -125,7 +126,7 @@ export async function createPendingRegistration(
 			tx.user.findFirst({ where: { userName } }),
 			tx.pendingRegistration.findFirst({ where: { userName } }),
 		]);
-		if (userByName || pendingByName) {
+		if (userByName || pendingByName || isReservedUserName(userName)) {
 			return { conflict: 'username' as const };
 		}
 
@@ -442,6 +443,11 @@ export async function changeUserName(
 
 	if (user.userName === userName) {
 		return { result: 'same' };
+	}
+
+	// Answered like a taken name: the reserved list is not something to probe.
+	if (isReservedUserName(userName)) {
+		return { result: 'taken' };
 	}
 
 	const retryAfter = secondsUntilChange(user.userNameChangedAt);
