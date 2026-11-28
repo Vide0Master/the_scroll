@@ -1,4 +1,10 @@
-import type { AuthorProfile, DirectMessage, FeedPost, NotificationItem } from '@the-scroll/types';
+import type {
+	AuthorProfile,
+	DirectMessage,
+	FeedPost,
+	MessageEvent,
+	NotificationItem,
+} from '@the-scroll/types';
 
 // A tiny typed layer over `window` events: components far apart (the side-nav composer and the
 // open feed, the live stream and the notifications page) talk without importing each other.
@@ -25,3 +31,6 @@ export const notificationArrived = bus<NotificationItem>('scroll:notification');
 export const messageArrived = bus<{ from: AuthorProfile; message: DirectMessage }>(
 	'scroll:message',
 );
+
+/** An edit, a delete, a delivery mark or a typing signal in a thread, over the same stream. */
+export const messageChanged = bus<MessageEvent>('scroll:message-changed');

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { useCurrentUser } from '../../../providers/AuthContext';
 
-const ADMIN_SECTIONS = ['users', 'banned', 'reports', 'posts', 'metrics'] as const;
+const ADMIN_SECTIONS = ['users', 'banned', 'reports', 'posts', 'messages', 'metrics'] as const;
 // Infrastructure figures: the server answers admins only.
 const ADMIN_ONLY_SECTIONS = ['replicas'] as const;
 

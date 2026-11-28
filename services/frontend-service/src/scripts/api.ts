@@ -248,9 +248,61 @@ export const api = {
 			);
 			return response.data;
 		},
+		edit: async (id: string, content: string) => {
+			const response = await apiClient.put<Types['api']['messages']['edit']['res']>(
+				`/messages/${id}`,
+				{ content },
+			);
+			return response.data;
+		},
+		remove: async (id: string) => {
+			const response = await apiClient.delete<Types['api']['messages']['remove']['res']>(
+				`/messages/${id}`,
+			);
+			return response.data;
+		},
+		delivered: async (messageIDs: string[]) => {
+			const response = await apiClient.post<Types['api']['messages']['delivered']['res']>(
+				'/messages/delivered',
+				{ messageIDs },
+			);
+			return response.data;
+		},
+		typing: async (userName: string) => {
+			const response = await apiClient.post<Types['api']['messages']['typing']['res']>(
+				`/messages/with/${encodeURIComponent(userName)}/typing`,
+			);
+			return response.data;
+		},
+		search: async (query: string) => {
+			const response = await apiClient.get<Types['api']['messages']['search']['res']>(
+				'/messages/search',
+				{ params: { q: query } },
+			);
+			return response.data;
+		},
+		report: async (id: string, reason?: string) => {
+			const response = await apiClient.post<Types['api']['messages']['report']['res']>(
+				`/messages/${id}/report`,
+				{ reason },
+			);
+			return response.data;
+		},
 	},
 
 	admin: {
+		messageReports: async () => {
+			const response = await apiClient.get<Types['api']['admin']['messageReports']['res']>(
+				'/users/admin/message-reports',
+			);
+			return response.data;
+		},
+		closeMessageReport: async (id: string) => {
+			const response = await apiClient.delete<
+				Types['api']['admin']['closeMessageReport']['res']
+			>(`/users/admin/message-reports/${id}`);
+			return response.data;
+		},
 		replicas: async () => {
 			const response =
 				await apiClient.get<Types['api']['admin']['replicas']['res']>(

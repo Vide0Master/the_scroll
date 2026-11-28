@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { AuthorProfile, DirectMessage, NotificationItem } from '@the-scroll/types';
+import type {
+	AuthorProfile,
+	DirectMessage,
+	MessageEvent as ThreadEvent,
+	NotificationItem,
+} from '@the-scroll/types';
 import { api } from '../scripts/api';
 import { useTranslation } from 'react-i18next';
-import { messageArrived, notificationArrived } from '../scripts/events';
+import { messageArrived, messageChanged, notificationArrived } from '../scripts/events';
 import { describeNotification, notificationPath } from '../scripts/notifications';
 import { useToast } from './ToastContext';
 import { useCurrentUser } from './AuthContext';
@@ -90,6 +95,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 			}
 
 			messageArrived.emit(incoming);
+			// This client has it: the sender's bubble can show "delivered".
+			void api.messages.delivered([incoming.message.id]).catch(() => undefined);
 
 			if (!isOpen && live.current.areEventToastsEnabled) {
 				live.current.show({
@@ -101,6 +108,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 				});
 			}
 		});
+		// Edits, deletes, delivery marks and typing signals of a thread; open pages react to them.
+		for (const name of ['edited', 'deleted', 'delivered', 'typing']) {
+			source.addEventListener(`message-${name}`, (event) => {
+				messageChanged.emit(JSON.parse((event as MessageEvent).data) as ThreadEvent);
+			});
+		}
 		source.addEventListener('notification', (event) => {
 			const item = JSON.parse((event as MessageEvent).data) as NotificationItem;
 

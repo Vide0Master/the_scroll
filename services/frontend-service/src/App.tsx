@@ -23,6 +23,7 @@ import Admin from './layouts/main/admin/Admin';
 import AdminMenu from './layouts/main/admin/AdminMenu';
 import {
 	AdminBanned,
+	AdminMessageReportsPage,
 	AdminMetricsPage,
 	AdminReplicasPage,
 	AdminPostsPage,
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
 					{ path: 'banned', element: <AdminBanned /> },
 					{ path: 'reports', element: <AdminReportsPage /> },
 					{ path: 'posts', element: <AdminPostsPage /> },
+					{ path: 'messages', element: <AdminMessageReportsPage /> },
 					{ path: 'metrics', element: <AdminMetricsPage /> },
 					{ path: 'replicas', element: <AdminReplicasPage /> },
 				],
