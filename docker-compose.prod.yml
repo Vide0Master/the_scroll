@@ -9,6 +9,10 @@ name: scroll-prod
 
 x-service: &service
   restart: unless-stopped
+  # Three copies of every app service behind the gateway; `docker compose up -d --scale user-service=5`
+  # changes one of them without editing this file.
+  deploy:
+    replicas: 3
   depends_on:
     migrate:
       condition: service_completed_successfully

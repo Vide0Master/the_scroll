@@ -1,5 +1,9 @@
 import Fastify from 'fastify';
-import { createMediaUsageClient } from '@the-scroll/backend-core';
+import {
+	addReplicaHeader,
+	createMediaUsageClient,
+	gatewayServerOptions,
+} from '@the-scroll/backend-core';
 import cookiePlugin from './plugins/cookie';
 import corsPlugin from './plugins/cors';
 import authPlugin from './plugins/auth';
@@ -17,9 +21,15 @@ import { config } from './config/env';
 import { profileRoutes } from './modules/profile/profile.routes';
 
 export async function buildApp() {
-	const fastify = Fastify({
-		logger: true,
-	});
+	const fastify = Fastify(gatewayServerOptions());
+	addReplicaHeader(fastify);
+
+	// The compose healthcheck and the gateway's view of whether a replica is up.
+	fastify.get('/health', async () => ({
+		status: 'ok',
+		service: 'user-service',
+		uptime: process.uptime(),
+	}));
 
 	const media = createMediaUsageClient({
 		url: config.internalMediaServiceUrl,
