@@ -1,6 +1,8 @@
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { requireInternalToken } from '@the-scroll/backend-core';
+import { MESSAGE_MAX_LENGTH } from '@the-scroll/types';
+import { sendSystemMessage } from '../../lib/systemAccount';
 import { config } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { failResponse, okResponse } from '../../lib/response';
@@ -20,6 +22,11 @@ export const batchSchema = z.strictObject({
 			}),
 		)
 		.max(50),
+});
+
+export const systemMessageSchema = z.strictObject({
+	recipientID: z.string().min(1).max(64),
+	text: z.string().min(1).max(MESSAGE_MAX_LENGTH),
 });
 
 const mailResultSchema = z.strictObject({
@@ -65,6 +72,22 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 				unreadCount: await countUnread(userID),
 				unreadMessages: await countUnreadMessages(userID),
 			});
+		},
+	);
+
+	// The same as the `systemMessages` stream, for callers without Redis.
+	fastify.post(
+		'/system-messages',
+		{ preHandler: [requireInternalToken(config.internalApiToken)] },
+		async (request, reply) => {
+			const parsed = systemMessageSchema.safeParse(request.body);
+
+			if (!parsed.success) {
+				return reply.code(400).send(failResponse('malformed', 'The notice is invalid.'));
+			}
+
+			await sendSystemMessage(parsed.data.recipientID, parsed.data.text);
+			return reply.code(200).send(okResponse());
 		},
 	);
 

@@ -443,20 +443,25 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 			}
 
 			try {
-				const isRemoved = await removePostAsModerator(
+				const removed = await removePostAsModerator(
 					postID,
 					request.userID!,
 					reason?.trim(),
 					options.media,
 				);
 
-				if (!isRemoved) {
+				if (!removed) {
 					return reply
 						.code(404)
 						.send(failResponse('postNotFound', 'Post not found or already deleted.'));
 				}
 
 				await options.vectors.remove(postID);
+				await options.notifier.notice(
+					removed.authorID,
+					'A moderator removed one of your posts for breaking the rules of the platform.' +
+						(reason?.trim() ? ` Reason: ${reason.trim()}` : ''),
+				);
 
 				return reply.code(200).send(okResponse({}));
 			} catch (error) {

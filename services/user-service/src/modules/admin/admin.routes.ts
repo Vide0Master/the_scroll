@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BAN_REASON_MAX_LENGTH } from '@the-scroll/types';
 import { failResponse, okResponse } from '../../lib/response';
 import { requireRole } from '../../plugins/requireRole';
+import { closeMessageReport, listMessageReports } from '../messages/messages.service';
 import { collectReplicas } from './replicas';
 import {
 	banUser,
@@ -54,6 +55,21 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
 
 	fastify.get('/metrics', guard, async (_request, reply) =>
 		reply.code(200).send({ metrics: await getUserMetrics() }),
+	);
+
+	// Reports on direct messages: the copy taken when reported, never the live conversation.
+	fastify.get('/message-reports', guard, async (_request, reply) =>
+		reply.code(200).send({ reports: await listMessageReports() }),
+	);
+
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.delete<{ Params: { id: string } }>(
+		'/message-reports/:id',
+		guard,
+		async (request, reply) =>
+			(await closeMessageReport(request.params.id))
+				? reply.code(200).send(okResponse())
+				: reply.code(404).send(failResponse('notFound', 'Report not found.')),
 	);
 
 	// Load of every replica; the figures are infrastructure, so admins only.

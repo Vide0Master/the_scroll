@@ -789,7 +789,7 @@ export async function removePostAsModerator(
 		});
 
 		if (!post || post.deletedAt) {
-			return false;
+			return null;
 		}
 
 		await tx.post.update({
@@ -813,7 +813,7 @@ export async function removePostAsModerator(
 			usages: [{ kind: 'post', refID: postID, urls: [] }],
 		});
 
-		return true;
+		return { authorID: post.authorID };
 	});
 }
 

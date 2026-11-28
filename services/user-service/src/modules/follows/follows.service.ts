@@ -9,10 +9,11 @@ export type FollowResult = 'ok' | 'notFound' | 'self' | 'blocked';
 export async function followUser(followerID: string, userName: string): Promise<FollowResult> {
 	const target = await prisma.user.findUnique({
 		where: { userName },
-		select: { userID: true },
+		select: { userID: true, isSystem: true },
 	});
 
-	if (!target) {
+	// The platform account is not a person to follow: it looks like a missing account.
+	if (!target || target.isSystem) {
 		return 'notFound';
 	}
 

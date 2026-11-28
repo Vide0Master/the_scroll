@@ -11,7 +11,13 @@ const profileSelect = {
 } as const;
 
 async function findTarget(userName: string) {
-	return prisma.user.findUnique({ where: { userName }, select: { userID: true } });
+	const target = await prisma.user.findUnique({
+		where: { userName },
+		select: { userID: true, isSystem: true },
+	});
+
+	// Nobody blocks or mutes the platform account: it carries notices that must arrive.
+	return target?.isSystem ? null : target;
 }
 
 /**

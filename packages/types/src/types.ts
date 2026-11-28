@@ -96,6 +96,8 @@ export interface AuthorProfile {
 	userName: string;
 	visibleName: string | null;
 	avatarUrl: string | null;
+	/** The platform's own account ("The Scroll"): nobody can write to, follow or ban it. */
+	isSystem?: boolean;
 }
 
 /**
@@ -264,7 +266,40 @@ export interface DirectMessage {
 	senderID: string;
 	content: string;
 	createdAt: string;
+	/** The other person's client received it; always true once read. */
+	isDelivered: boolean;
 	isRead: boolean;
+	/** When the author last changed the text, if ever. */
+	editedAt?: string;
+	/** Sent by the platform account. */
+	isSystem?: boolean;
+}
+
+/** Shortest and longest reason on a message report. */
+export const MESSAGE_REPORT_REASON_MAX_LENGTH = 500;
+
+/** Live events other than a new message, sent over the same stream to both people of a thread. */
+export type MessageEvent =
+	| { event: 'edited'; withUserID: string; message: DirectMessage }
+	| { event: 'deleted'; withUserID: string; messageID: string }
+	| { event: 'delivered'; withUserID: string; messageIDs: string[] }
+	| { event: 'typing'; from: AuthorProfile };
+
+/** A hit of the search over one's own conversations. */
+export interface MessageSearchHit {
+	with: AuthorProfile;
+	message: DirectMessage;
+}
+
+/** A report on a message, as moderators see it: the copy taken at the time, not the live thread. */
+export interface MessageReportItem {
+	id: string;
+	createdAt: string;
+	reporter: AuthorProfile;
+	reported: AuthorProfile | null;
+	reason?: string;
+	content: string;
+	context: { senderID: string; content: string; createdAt: string }[];
 }
 
 /** One row of the inbox: who, the newest message, and how many of theirs are unread. */
@@ -659,6 +694,42 @@ export interface Types {
 			read: {
 				res: { success: boolean; unreadCount?: number; errorDetails?: BaseErrorResponse };
 			};
+			/** The author changes the text of one of their own messages. */
+			edit: {
+				req: { content: string };
+				res: {
+					success: boolean;
+					message?: DirectMessage;
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** The author deletes a message for both people. */
+			remove: {
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			/** The recipient's client got these messages. */
+			delivered: {
+				req: { messageIDs: string[] };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			/** The viewer is typing to this account; short-lived, never stored. */
+			typing: {
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
+			/** Search over the viewer's own conversations. */
+			search: {
+				req: { query: string };
+				res: {
+					success: boolean;
+					hits?: MessageSearchHit[];
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** The other person of the thread reports a message they received. */
+			report: {
+				req: { reason?: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
+			};
 		};
 		admin: {
 			/** Moderators and admins: accounts by name (or email, for admins), optionally only blocked ones. */
@@ -669,6 +740,16 @@ export interface Types {
 			metrics: {
 				req: Record<string, never>;
 				res: { metrics: UserMetrics; errorDetails?: BaseErrorResponse };
+			};
+			/** Moderators and admins: reports on messages, newest first. */
+			messageReports: {
+				req: Record<string, never>;
+				res: { reports: MessageReportItem[]; errorDetails?: BaseErrorResponse };
+			};
+			/** Closes a message report after it was looked at. */
+			closeMessageReport: {
+				req: { id: string };
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
 			/** Admins: load of every replica of every service, from their own `/internal/status`. */
 			replicas: {

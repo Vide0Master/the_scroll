@@ -106,7 +106,14 @@ const service = await createMicroservice({
 						// Direct messages ride the same connection, so the browser keeps just one open.
 						const unsubscribeMessages = await hub.subscribe(
 							messageChannel(userID),
-							(payload) => send('message', payload),
+							// A new message has no `event`; edits, deletes, delivery and typing name theirs.
+							(payload) =>
+								send(
+									typeof payload === 'object' && payload && 'event' in payload
+										? `message-${String(payload.event)}`
+										: 'message',
+									payload,
+								),
 						);
 						send('unread', await unreadCounts(userID).catch(() => ({})));
 

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '../../lib/prisma';
 import { hash, compareToHash } from '../../lib/bcrypt';
 import type { MediaUsageClient } from '@the-scroll/backend-core';
+import { noticeFor } from '../../lib/systemAccount';
 import { queueMail } from '../../lib/mailQueue';
 import { removeAuthorPosts } from '../../lib/posts';
 import { config } from '../../config/env';
@@ -261,7 +262,8 @@ export async function authenticateUser(loginName: string, passwordPlain: string)
 		},
 	});
 
-	if (!user) {
+	// The platform account has no password anyone could know, but never lets a session start.
+	if (!user || user.isSystem) {
 		return null;
 	}
 
@@ -346,6 +348,10 @@ export async function resetPassword(token: string, passwordPlain: string): Promi
 		prisma.passwordReset.deleteMany({ where: { userID: reset.userID } }),
 		prisma.session.deleteMany({ where: { userID: reset.userID } }),
 	]);
+	noticeFor(
+		reset.userID,
+		'Your password was changed with a reset link, and you were signed out everywhere. If this was not you, reset it again and check your email account.',
+	);
 
 	return true;
 }
@@ -369,6 +375,10 @@ export async function changePassword(
 		prisma.user.update({ where: { userID }, data: { password: passwordHash } }),
 		prisma.session.deleteMany({ where: { userID, sessionID: { not: keepSessionID } } }),
 	]);
+	noticeFor(
+		userID,
+		'Your password was changed, and your other sessions were ended. If this was not you, reset it now.',
+	);
 
 	return 'ok';
 }
@@ -476,6 +486,10 @@ export async function changeUserName(
 			where: { userID },
 			data: { userName, userNameChangedAt: new Date() },
 		});
+		noticeFor(
+			userID,
+			`Your username was changed to @${userName}. You can change it again in 30 days.`,
+		);
 		return { result: 'ok' as const };
 	});
 }
@@ -537,6 +551,11 @@ export async function requestEmailChange(
 		throw new Error(mail.error);
 	}
 
+	noticeFor(
+		userID,
+		`A change of your email to ${newEmail} was requested. Nothing changes until the link sent to that address is opened. If this was not you, change your password.`,
+	);
+
 	return { result: 'ok' };
 }
 
@@ -570,6 +589,7 @@ export async function confirmEmailChange(token: string): Promise<boolean> {
 			where: { userID: change.userID },
 			data: { email: change.newEmail, emailChangedAt: new Date() },
 		});
+		noticeFor(change.userID, `Your email was changed to ${change.newEmail}.`);
 
 		return true;
 	});

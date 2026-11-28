@@ -38,6 +38,10 @@ model User {
 
     createdAt DateTime @default(now())
 
+    // The platform's own account ("The Scroll"): sends system messages, cannot be written to,
+    // banned, deleted or signed in to.
+    isSystem Boolean @default(false)
+
     // When the name / email was last changed by the person, for the once-a-month limit.
     userNameChangedAt DateTime?
     emailChangedAt    DateTime?
@@ -52,6 +56,7 @@ model User {
     conversationsA Conversation[] @relation("ConversationA")
     conversationsB Conversation[] @relation("ConversationB")
     messagesSent   Message[]      @relation("MessageSender")
+    messageReports MessageReport[]
     mutedBy  Mute[]  @relation("Muted")
 
     following     Follow[]       @relation("Follower")
@@ -218,6 +223,12 @@ model Conversation {
     @@index([userAID, lastMessageAt(sort: Desc)])
 }
 
+enum MessageKind {
+    TEXT
+    // Sent by the platform account; nobody can answer it.
+    SYSTEM
+}
+
 // `readAt` is when the other person (the only possible reader) opened the thread.
 model Message {
     id             String       @id @default(uuid())
@@ -225,10 +236,34 @@ model Message {
     senderID       String
     content        String
     createdAt      DateTime     @default(now())
+    // The recipient's client received it (live or by opening the thread); readAt implies it.
+    deliveredAt    DateTime?
     readAt         DateTime?
+    // Set whenever the author changes the text; the bubble shows "edited".
+    editedAt       DateTime?
+    kind           MessageKind  @default(TEXT)
     conversation   Conversation @relation(fields: [conversationID], references: [id], onDelete: Cascade)
     sender         User         @relation("MessageSender", fields: [senderID], references: [userID], onDelete: Cascade)
 
     @@index([conversationID, createdAt(sort: Desc)])
     @@index([senderID])
+}
+
+// A report on a direct message. It keeps its own copy of the message and the few before it as they
+// were when reported, so editing or deleting afterwards cannot erase the evidence. There is no
+// relation to Message on purpose (the message may be deleted). Moderators read messages only here.
+model MessageReport {
+    id             String   @id @default(uuid())
+    messageID      String
+    reporterID     String
+    reporter       User     @relation(fields: [reporterID], references: [userID], onDelete: Cascade)
+    reportedUserID String
+    content        String
+    // JSON array of { senderID, content, createdAt } of up to five earlier messages, oldest first.
+    context        String
+    reason         String?
+    createdAt      DateTime @default(now())
+
+    @@unique([messageID, reporterID])
+    @@index([createdAt(sort: Desc)])
 }

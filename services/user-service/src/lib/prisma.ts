@@ -17,6 +17,7 @@ export const prisma = createDatabaseClient(
 			'Notification',
 			'Message',
 			'Conversation',
+			'MessageReport',
 		],
 	},
 );

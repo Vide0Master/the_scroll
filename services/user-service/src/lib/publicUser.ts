@@ -12,6 +12,7 @@ export const publicUserSelect = {
 	roles: true,
 	bannedAt: true,
 	createdAt: true,
+	isSystem: true,
 } as const;
 
 interface PublicUserRow {
@@ -25,6 +26,7 @@ interface PublicUserRow {
 	roles: UserRole[];
 	bannedAt: Date | null;
 	createdAt: Date;
+	isSystem: boolean;
 }
 
 /** Folds the two gradient columns into the `bannerGradient` object clients expect. */

@@ -100,7 +100,7 @@ export async function banUser(
 			return 'notFound';
 		}
 
-		if (!canModerate(actor, target)) {
+		if (target.isSystem || !canModerate(actor, target)) {
 			return 'forbidden';
 		}
 

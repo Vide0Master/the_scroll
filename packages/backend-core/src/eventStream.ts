@@ -9,6 +9,8 @@ export const EVENT_STREAMS = {
 	vectorRemoved: 'scroll:events:vector-removed',
 	/** user-service -> mail-worker: `{ kind, to, url, refID? }` of a mail to send. */
 	mail: 'scroll:events:mail',
+	/** post-service (and others) -> user-service: `{ recipientID, text }` sent as the platform account. */
+	systemMessages: 'scroll:events:system-messages',
 } as const;
 
 const STREAM_MAX_LENGTH = 10_000;
