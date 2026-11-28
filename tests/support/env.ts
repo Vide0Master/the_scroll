@@ -8,4 +8,5 @@ export const SERVICE_PORTS = {
 	posts: Number(process.env.PORT_POSTS_SERVICE ?? 3022),
 	media: Number(process.env.PORT_MEDIA_SERVICE ?? 3023),
 	vector: Number(process.env.PORT_VECTOR_SERVICE ?? 3024),
+	realtime: Number(process.env.PORT_REALTIME_SERVICE ?? 3025),
 };

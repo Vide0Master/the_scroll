@@ -45,6 +45,7 @@ test.describe('replica status', () => {
 				'post-service',
 				'media-service',
 				'vector-service',
+				'realtime-service',
 			]);
 
 			for (const service of body.services) {

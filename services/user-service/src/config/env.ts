@@ -33,6 +33,7 @@ export const config = {
 			['post-service', process.env.PORT_POSTS_SERVICE],
 			['media-service', process.env.PORT_MEDIA_SERVICE],
 			['vector-service', process.env.PORT_VECTOR_SERVICE],
+			['realtime-service', process.env.PORT_REALTIME_SERVICE ?? 3025],
 		]
 			.map(([name, port]) => `${name}=http://127.0.0.1:${port}`)
 			.join(',')

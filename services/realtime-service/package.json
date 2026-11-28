@@ -1,0 +1,19 @@
+{
+	"name": "@the-scroll/realtime-service",
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "tsx watch src/index.ts",
+		"start": "tsx src/index.ts"
+	},
+	"dependencies": {
+		"@the-scroll/backend-core": "^1.0.0",
+		"@the-scroll/types": "*",
+		"dotenv": "^17.4.2"
+	},
+	"devDependencies": {
+		"@types/node": "^26.4.0",
+		"tsx": "^4.23.12",
+		"typescript": "^7.0.2"
+	}
+}

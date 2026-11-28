@@ -6,7 +6,8 @@ import { prisma } from '../../lib/prisma';
 import { failResponse, okResponse } from '../../lib/response';
 import { isBlockedEitherWay } from '../blocks/blocks.service';
 import { applyMailResult } from '../auth/auth.service';
-import { createNotification } from './notifications.service';
+import { countUnreadMessages } from '../messages/messages.service';
+import { countUnread, createNotification } from './notifications.service';
 
 export const batchSchema = z.strictObject({
 	items: z
@@ -49,6 +50,21 @@ export const internalRoutes: FastifyPluginAsync = async (fastify) => {
 			await Promise.allSettled(parsed.data.items.map((item) => createNotification(item)));
 
 			return reply.code(200).send(okResponse());
+		},
+	);
+
+	// First `unread` event of realtime-service's stream.
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	fastify.get<{ Params: { userID: string } }>(
+		'/unread/:userID',
+		{ preHandler: [requireInternalToken(config.internalApiToken)] },
+		async (request, reply) => {
+			const { userID } = request.params;
+
+			return reply.code(200).send({
+				unreadCount: await countUnread(userID),
+				unreadMessages: await countUnreadMessages(userID),
+			});
 		},
 	);
 
