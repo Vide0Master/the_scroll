@@ -11,6 +11,7 @@ import {
 	MAX_SEEN,
 	MIN_STRENGTH,
 	applySignal,
+	matchInterests,
 	queryPlan,
 	toProfile,
 	ACTIVE_AT,
@@ -392,5 +393,38 @@ test.describe('tracking interactions', () => {
 		await trackInteraction('tracked', 'like', { text: 'a post' }, T0);
 
 		expect(await loadProfile('tracked')).toBeNull();
+	});
+});
+
+test.describe('matching a post to the interests', () => {
+	const profile = () => {
+		let result: InterestProfile | null = null;
+
+		// Interest on axis 10 is strong (active), the one on axis 20 only a hunch.
+		for (const [index, count] of [
+			[10, 4],
+			[20, 1],
+		]) {
+			for (let n = 0; n < count; n++) {
+				result = applySignal(result, 'like', axis(index), MODEL_ID, T0);
+			}
+		}
+
+		return result;
+	};
+
+	test('the closest interest comes first, with its strength rank and state', () => {
+		const matches = matchInterests(profile(), axis(20), MODEL_ID, T0);
+
+		expect(matches).toHaveLength(2);
+		expect(matches[0]).toMatchObject({ rank: 2, state: 'hunch' });
+		expect(matches[0].cosine).toBeCloseTo(1);
+		expect(matches[1]).toMatchObject({ rank: 1, state: 'active' });
+		expect(matches[1].cosine).toBeCloseTo(0);
+	});
+
+	test('a profile of another model, or none, matches nothing', () => {
+		expect(matchInterests(profile(), axis(10), 'other-model', T0)).toEqual([]);
+		expect(matchInterests(null, axis(10), MODEL_ID, T0)).toEqual([]);
 	});
 });

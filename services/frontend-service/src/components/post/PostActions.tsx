@@ -13,6 +13,8 @@ export interface PostActionsProps {
 	isOwnPost: boolean;
 	canModerate: boolean;
 	isLiking: boolean;
+	isMatchOpen: boolean;
+	onMatch: () => void;
 	onReport: () => void;
 	onReply: () => void;
 	onLike: () => void;
@@ -31,6 +33,8 @@ export function PostActions({
 	isOwnPost,
 	canModerate,
 	isLiking,
+	isMatchOpen,
+	onMatch,
 	onReport,
 	onReply,
 	onLike,
@@ -94,6 +98,18 @@ export function PostActions({
 					className={`${actionClass} ${post.bookmarkedByMe ? 'text-accent' : ''}`}
 				>
 					[{t(post.bookmarkedByMe ? 'post.unbookmark' : 'post.bookmark')}]
+				</button>
+			)}
+			{/* Only on posts the vector search picked, and only for someone with an interest profile. */}
+			{isSignedIn && post.vectorMatch && (
+				<button
+					type='button'
+					aria-expanded={isMatchOpen}
+					data-action='match'
+					onClick={onMatch}
+					className={`${actionClass} ${isMatchOpen ? 'text-accent' : ''}`}
+				>
+					[{t('post.match')}]
 				</button>
 			)}
 			<span

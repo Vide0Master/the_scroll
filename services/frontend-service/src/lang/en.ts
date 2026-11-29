@@ -307,6 +307,15 @@ export const en = {
 		loadError: 'Could not load posts. Try again later.',
 	},
 	post: {
+		match: 'Why this',
+		matchTitle: 'How the model sees this post',
+		matchHint:
+			'Computed on your device from the text. Each cell is one of the 384 numbers of the vector; the bars show how close the post is to each of your interests. Nothing of this leaves your device.',
+		matchLoading: 'Reading the post…',
+		matchUnavailable: 'The model is not available, so there is nothing to show.',
+		matchNoProfile: 'You have no interests yet; they appear as you like, reply and read.',
+		matchInterest: 'Interest {{rank}}',
+		matchStates: { active: 'active', hunch: 'hunch', weak: 'faint' },
 		reply: 'Reply',
 		repost: 'Repost',
 		unrepost: 'Reposted',

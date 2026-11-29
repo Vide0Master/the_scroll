@@ -327,3 +327,47 @@ export function queryPlan(
 		...(hunch ? [{ vector: unit(hunch.vector), limit: hunchLimit, active: false }] : []),
 	];
 }
+
+/** One interest of the person, seen from a post: how close the post is, and how strong the interest is. */
+export interface InterestMatch {
+	/** 1 is the person's strongest interest. */
+	rank: number;
+	cosine: number;
+	strength: number;
+	state: 'active' | 'hunch' | 'weak';
+}
+
+/**
+ * How close a post's vector is to each interest of the profile, closest first. Empty for a
+ * profile of another model: vectors of different models do not live in the same space.
+ */
+export function matchInterests(
+	profile: InterestProfile | null,
+	vector: number[],
+	modelID: string,
+	now: number,
+): InterestMatch[] {
+	if (!profile || profile.modelID !== modelID) {
+		return [];
+	}
+
+	return profile.interests
+		.map((interest) => {
+			const direction = faded(interest, now);
+			const strength = norm(direction);
+
+			return {
+				cosine: cosine(vector, direction),
+				strength,
+				state:
+					strength >= ACTIVE_AT
+						? ('active' as const)
+						: strength >= HUNCH_AT
+							? ('hunch' as const)
+							: ('weak' as const),
+			};
+		})
+		.sort((a, b) => b.strength - a.strength)
+		.map((match, n) => ({ ...match, rank: n + 1 }))
+		.sort((a, b) => b.cosine - a.cosine);
+}

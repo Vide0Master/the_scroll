@@ -51,8 +51,14 @@ export async function loadForYouFirstPage(userID: string | undefined) {
 			return recent;
 		}
 
+		// Marked after mixing: a post found by both the search and the chronological list is one post.
+		const matched = new Set(searches.flat().map((post) => post.postID));
+		const posts = limitPerAuthor(mixPage(searches, recent.posts ?? []), MAX_PER_AUTHOR, userID);
+
 		return {
-			posts: limitPerAuthor(mixPage(searches, recent.posts ?? []), MAX_PER_AUTHOR, userID),
+			posts: posts.map((post) =>
+				matched.has(post.postID) ? { ...post, vectorMatch: true } : post,
+			),
 			nextCursor: recent.nextCursor,
 		};
 	} catch {

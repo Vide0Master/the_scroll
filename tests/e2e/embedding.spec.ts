@@ -104,6 +104,70 @@ test.describe('embedding a post on the device', () => {
 		}
 	});
 
+	test('a post the vector search picked can show its fingerprint and how close it is to an interest', async ({
+		userPage,
+		otherAccount,
+		playwright,
+		account,
+	}) => {
+		const text = `e2e matched ${randomUUID().slice(0, 8)}`;
+		const vector = unit(350);
+		const other = await signIn(playwright, otherAccount);
+		const { post } = await (
+			await other.post(`${API_URL}/posts`, {
+				data: { content: text, embedding: { modelID: MODEL, vector } },
+			})
+		).json();
+
+		try {
+			await userPage.goto('/');
+			// A profile with one strong interest along the same axis as the post.
+			await userPage.evaluate(
+				([userID, interest, modelID]) =>
+					new Promise<void>((resolve) => {
+						const open = indexedDB.open('scroll-interest', 1);
+						open.onupgradeneeded = () => open.result.createObjectStore('profiles');
+						open.onsuccess = () => {
+							const put = open.result
+								.transaction('profiles', 'readwrite')
+								.objectStore('profiles')
+								.put(
+									{
+										modelID,
+										interests: [{ vector: interest, updatedAt: Date.now() }],
+										updatedAt: Date.now(),
+									},
+									userID,
+								);
+							put.onsuccess = () => resolve();
+						};
+					}),
+				[account.userID, vector.map((x) => x * 4), MODEL] as const,
+			);
+			await userPage.goto('/');
+			await userPage.evaluate(
+				(fake) =>
+					(
+						globalThis as unknown as {
+							__scrollSetEmbedder: (e: () => Promise<number[]>) => void;
+						}
+					).__scrollSetEmbedder(async () => fake),
+				vector,
+			);
+
+			const card = userPage.locator('article', { hasText: text });
+			await card.locator('[data-action=match]').click();
+
+			const panel = card.getByTestId('match-panel');
+			await expect(panel.getByText('Interest 1')).toBeVisible();
+			await expect(panel.getByText('1.00')).toBeVisible();
+			await expect(panel.getByRole('img')).toBeVisible();
+		} finally {
+			await other.delete(`${API_URL}/posts/${post.postID}`);
+			await other.dispose();
+		}
+	});
+
 	test('a post without text is sent without an embedding', async ({ userPage }) => {
 		await userPage.goto('/');
 		await userPage.evaluate(() =>

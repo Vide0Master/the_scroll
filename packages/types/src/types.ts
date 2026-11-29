@@ -148,6 +148,11 @@ export interface FeedPost {
 	replyCount: number;
 	/** Usernames mentioned in `content` that belong to real accounts; only these become links. */
 	mentions: string[];
+	/**
+	 * Set only by the client, on posts that its own vector search found for the "For you" feed;
+	 * the server never sends it.
+	 */
+	vectorMatch?: boolean;
 	/** Written name -> current name, only for mentioned accounts renamed since the post was saved. */
 	mentionRenames: Record<string, string>;
 	/** Topic distribution the author's device computed; empty when the post has none. */

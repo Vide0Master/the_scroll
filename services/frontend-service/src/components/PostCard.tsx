@@ -13,6 +13,7 @@ import { CreatePostForm } from './CreatePostForm';
 import { Popup } from './Popup';
 import { PostActions } from './post/PostActions';
 import { PostBody } from './post/PostBody';
+import { PostMatchPanel } from './post/PostMatchPanel';
 import { PostRemovalPopups } from './post/PostRemovalPopups';
 import { ReportPopup } from './post/ReportPopup';
 
@@ -36,6 +37,7 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 	const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 	const [isReporting, setIsReporting] = useState(false);
+	const [isMatchOpen, setIsMatchOpen] = useState(false);
 	const { articleRef, isLiking, toggleLike, toggleBookmark, toggleRepost } = usePostReactions(
 		post,
 		setPost,
@@ -164,6 +166,8 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					isOwnPost={isOwnPost}
 					canModerate={canModerate}
 					isLiking={isLiking}
+					isMatchOpen={isMatchOpen}
+					onMatch={() => setIsMatchOpen((open) => !open)}
 					onReply={() => navigate(postPath(post.postID), { state: { focusReply: true } })}
 					onLike={toggleLike}
 					onBookmark={toggleBookmark}
@@ -173,6 +177,13 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					onEdit={() => setIsEditing(true)}
 					onDelete={() => setIsConfirmingDelete(true)}
 					onRemove={() => setIsConfirmingRemoval(true)}
+				/>
+			)}
+
+			{isMatchOpen && user && (
+				<PostMatchPanel
+					post={post}
+					userID={user.userID}
 				/>
 			)}
 
