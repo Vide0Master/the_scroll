@@ -58,7 +58,8 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN:?set POSTGRES_ADMIN}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
-      POSTGRES_MULTIPLE_DATABASES: ${POSTGRES_USER_SERVICE_DB},${POSTGRES_POSTS_SERVICE_DB},${POSTGRES_MEDIA_SERVICE_DB}
+      # "name:owner": the image's init script crashes on a bare name when the volume is new.
+      POSTGRES_MULTIPLE_DATABASES: ${POSTGRES_USER_SERVICE_DB}:${POSTGRES_ADMIN},${POSTGRES_POSTS_SERVICE_DB}:${POSTGRES_ADMIN},${POSTGRES_MEDIA_SERVICE_DB}:${POSTGRES_ADMIN}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
