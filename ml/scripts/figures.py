@@ -89,7 +89,7 @@ grouped_bars(
     ylabel="ms",
 )
 
-# 3. One interest vector against several (B.5).
+# 3. One interest vector against several.
 profile = json.load(open(results / "profile.json"))["scenarios"]
 scenarios = list(profile)
 grouped_bars(

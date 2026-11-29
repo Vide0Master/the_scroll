@@ -1,4 +1,4 @@
-"""D.4: topic separation on our own set of 200 short posts (ml/eval/topics.tsv: 40 topics x 5 posts, 9 languages).
+"""Topic separation on our own set of 200 short posts (ml/eval/topics.tsv: 40 topics x 5 posts, 9 languages).
 
     python ml/scripts/eval_topics.py data runs/v4/student.pt runs/v4/onnx/student.int8.onnx ml/results/topics.json
 

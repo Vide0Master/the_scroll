@@ -1,4 +1,4 @@
-"""D.3: train the student to copy the teacher's (projected) vectors.
+"""Train the student to copy the teacher's (projected) vectors.
 
     python ml/scripts/train_student.py <data dir> <out dir> [--epochs N] [--batch N] [--lr X] [--max-steps N]
 

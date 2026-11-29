@@ -13,7 +13,7 @@
 
     /*
      * "Technical Ledger" visual style: mono for UI chrome (nav, labels, names/handles,
-     * timestamps, buttons), sans for content (post text, form copy). See CLAUDE.md.
+     * timestamps, buttons), sans for content (post text, form copy).
      */
     --font-sans: 'IBM Plex Sans', ui-sans-serif, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;

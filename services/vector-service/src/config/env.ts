@@ -48,7 +48,7 @@ export const config = {
 	searchesPerMinute: Number(process.env.VECTOR_SEARCHES_PER_MINUTE ?? 60),
 	// Shared secret of the service-to-service routes; without it they reject every call.
 	internalToken: process.env.INTERNAL_API_TOKEN,
-	// Stage F: the server recomputes a post's vector from its text, only to check the client's.
+	// The server recomputes a post's vector from its text, only to check the client's.
 	// `shadow` logs mismatches and indexes anyway; `enforce` leaves a failing vector out of the index.
 	verify: {
 		mode: parseVerifyMode(process.env.VECTOR_VERIFY),

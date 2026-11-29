@@ -3,7 +3,7 @@ import { identify, type Identified } from './benchIdentify';
 import { MODEL_DIMENSIONS, MODEL_ID, type EmbedResponse, type EmbedRuntime } from './protocol';
 import { readJSON, removeItem, writeJSON } from '../storage';
 
-/** Vector-service accepts a vector at this cosine to its own recomputation (`τ` of stage F). */
+/** Vector-service accepts a vector at this cosine to its own recomputation. */
 export const PARITY_THRESHOLD = 0.9999;
 const ROUNDS = 16;
 

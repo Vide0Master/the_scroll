@@ -1,5 +1,5 @@
 /**
- * B.5: one averaged interest vector against several interest vectors, on synthetic people.
+ * One averaged interest vector against several interest vectors, on synthetic people.
  *
  *     npx tsx ml/experiments/profile_experiment.mts ml/results/profile.json
  *

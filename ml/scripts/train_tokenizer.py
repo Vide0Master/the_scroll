@@ -1,4 +1,4 @@
-"""D.2: one SentencePiece vocabulary for all corpus languages, trained on a balanced sample.
+"""One SentencePiece vocabulary for all corpus languages, trained on a balanced sample.
 
     python ml/scripts/train_tokenizer.py <corpus dir> <out dir> [vocab size] [sentences per language]
 

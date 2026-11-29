@@ -1,4 +1,4 @@
-"""D.5: export the student to ONNX (fp32 and dynamic int8) and check both against the PyTorch model.
+"""Export the student to ONNX (fp32 and dynamic int8) and check both against the PyTorch model.
 
     python ml/scripts/export_student.py data runs/v1/student.pt runs/v1/onnx
 """

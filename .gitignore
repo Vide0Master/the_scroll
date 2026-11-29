@@ -16,6 +16,5 @@ tests/.results
 tests/.report
 
 temp-files
-development-plan.md
-devolpment-ideas.md
+internal-files
 services/frontend-service/public/models/

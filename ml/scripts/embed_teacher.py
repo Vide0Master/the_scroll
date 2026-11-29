@@ -1,4 +1,4 @@
-"""D.2: the teacher's vector for every corpus sentence, saved as float16 next to a language-keyed index.
+"""The teacher's vector for every corpus sentence, saved as float16 next to a language-keyed index.
 
     python ml/scripts/embed_teacher.py <corpus dir> <out dir> [max sentences per language]
 

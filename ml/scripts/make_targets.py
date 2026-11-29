@@ -1,4 +1,4 @@
-"""D.3: shrink the teacher's vectors to the student's size with PCA, so the student has its own space.
+"""Shrink the teacher's vectors to the student's size with PCA, so the student has its own space.
 
     python ml/scripts/make_targets.py <teacher dir> <dimensions>
 

@@ -1,4 +1,4 @@
-"""D.2: sample sentences of Wikipedia in many languages, one text file per language.
+"""Sample sentences of Wikipedia in many languages, one text file per language.
 
     python ml/scripts/prepare_corpus.py <out dir> <sentences per language> [language code ...]
 

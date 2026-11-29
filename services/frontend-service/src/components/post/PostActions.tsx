@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '@the-scroll/types';
 
-// Post actions render as bracketed text, "[reply]" etc., in place of icon buttons — see the
-// "Technical Ledger" style rule in CLAUDE.md.
+// Post actions render as bracketed text, "[reply]" etc., in place of icon buttons.
 const inertClass =
 	'lowercase bg-none border-none p-0 font-mono text-inherit cursor-default disabled:opacity-60';
 const actionClass =

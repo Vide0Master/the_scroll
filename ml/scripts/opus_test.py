@@ -1,4 +1,4 @@
-"""D.4: translation retrieval on the OPUS-100 *test* split, which the student never trained on.
+"""Translation retrieval on the OPUS-100 *test* split, which the student never trained on.
 
     python ml/scripts/opus_test.py data runs/v3/student.pt ml/results/opus_test.json [runs/v3/onnx/student.int8.onnx]
 

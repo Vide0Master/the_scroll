@@ -1,4 +1,4 @@
-"""D.4: score the trained student on the same Tatoeba / SIB-200 sets as the teachers (bench_teachers.py).
+"""Score the trained student on the same Tatoeba / SIB-200 sets as the teachers (bench_teachers.py).
 
     python ml/scripts/eval_student.py data runs/v1/student.pt ml/results/student.json
 """

@@ -1,4 +1,4 @@
-"""D.5: the student's SentencePiece vocabulary as a Hugging Face tokenizer.json, plus the small
+"""The student's SentencePiece vocabulary as a Hugging Face tokenizer.json, plus the small
 config files transformers.js needs, and a check that both produce the same token ids.
 
     python ml/scripts/export_tokenizer.py data <out dir>

@@ -1,4 +1,4 @@
-"""D.4: tokens per character of the student vocabulary against the teacher's, per corpus language.
+"""Tokens per character of the student vocabulary against the teacher's, per corpus language.
 
     python ml/scripts/fertility.py data ml/results/fertility.json
 

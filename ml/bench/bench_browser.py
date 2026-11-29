@@ -1,4 +1,4 @@
-"""E.2: measure the in-browser student in a real, visible Chrome.
+"""Measure the in-browser student in a real, visible Chrome.
 
     python bench_browser.py <app url> <reference.json> <out.json> [chrome|firefox|webkit|android]
 

@@ -1,4 +1,4 @@
-"""D.4 follow-up: add FineWeb-2 sentences and OPUS-100 pairs to the training set.
+"""Add FineWeb-2 sentences and OPUS-100 pairs to the training set.
 
     python ml/scripts/merge_extra.py <teacher dir> <extra dir> <mono teacher dir> <pairs-en teacher dir> <out dir>
 

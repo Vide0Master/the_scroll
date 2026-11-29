@@ -1,4 +1,4 @@
-"""D.4 fix: replace the Latin-contaminated sentences of the Indic-script languages with clean ones.
+"""Replace the Latin-contaminated sentences of the Indic-script languages with clean ones.
 
     python ml/scripts/merge_fix.py <teacher dir> <fix teacher dir> <out dir>
 

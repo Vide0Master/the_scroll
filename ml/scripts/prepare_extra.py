@@ -1,4 +1,4 @@
-"""D.4 follow-up: more text for weak languages and translation pairs, to fix what Wikipedia alone could not.
+"""More text for weak languages and translation pairs, to fix what Wikipedia alone could not.
 
     python ml/scripts/prepare_extra.py <out dir> [--only uk,...] [--pairs N] [--offset N]
 

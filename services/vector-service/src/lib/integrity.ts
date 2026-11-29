@@ -58,7 +58,7 @@ export interface Submission {
 }
 
 /**
- * Stage F, optimistic verification. The client's vector is checked against the server's own run
+ * Optimistic verification. The client's vector is checked against the server's own run
  * of the same model on the same text, for every post of an account that has not earned trust yet
  * and for a random few of a trusted one. In `enforce` a vector that fails, or cannot be checked
  * at all, stays out of the index; the post itself is untouched, so a forger loses visibility in

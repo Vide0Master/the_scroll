@@ -1,4 +1,4 @@
-"""D.1: compare candidate teacher models on translation retrieval, topic probe and speed.
+"""Compare candidate teacher models on translation retrieval, topic probe and speed.
 
     python ml/scripts/bench_teachers.py ml/results/teachers.json [model name ...]
 """
