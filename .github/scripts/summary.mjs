@@ -1,7 +1,9 @@
 // Turns Playwright JSON reports (paths as arguments) into a Markdown summary for the run page.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import process from 'node:process';
 
 const out = process.env.GITHUB_STEP_SUMMARY;
+// eslint-disable-next-line no-control-regex -- ANSI colour codes are escape characters
 const ansi = /\u001b\[[0-9;]*m/g;
 
 /** Collects every spec that did not pass, with its file and first error line. */
@@ -46,4 +48,4 @@ for (const path of process.argv.slice(2)) {
 }
 
 if (out) appendFileSync(out, text);
-else console.log(text);
+else process.stdout.write(text);
