@@ -19,9 +19,6 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
           POSTGRES_MULTIPLE_DATABASES: users-service,posts-service,media-service
         ports: ['5555:5432']
-        options: >-
-          --health-cmd "pg_isready -U admin" --health-interval 5s --health-timeout 5s
-          --health-retries 10
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
@@ -59,12 +56,18 @@ jobs:
       MEDIA_ORPHAN_SWEEP: dry-run
       QDRANT_PORT: '6333'
       QDRANT_URL: http://localhost:6333
-      VECTOR_MODELS: e5-small-q8-v1:384,scroll-student-v3-q8:384,scroll-student-v4-q8:384
+      VECTOR_MODELS: scroll-student-v4-q8:384
       VECTOR_VERIFY: shadow
       AUTH_IP_ATTEMPTS: '100000'
       APP_PUBLIC_URL: http://localhost:3020
 
     steps:
+      # No health check on postgres: the runner treats the first "unhealthy" while the image
+      # is still creating its databases as a failure. During init the server listens only on a
+      # unix socket, so an open TCP port means the databases exist.
+      - name: Wait for postgres
+        run: timeout 90 bash -c 'until (echo > /dev/tcp/localhost/5555) 2>/dev/null; do sleep 2; done'
+
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
