@@ -46,6 +46,10 @@
 		"seed:activity": "dotenv -e .env -- tsx tests/seed/activity.ts",
 		"role:set": "dotenv -e .env -- npm run role:set -w @the-scroll/auth-service --",
 		"containers:up": "dotenv -e .env -- docker compose -f dev-docker-compose.yml up -d --wait",
+		"stack:dev": "./stack.sh dev-up",
+		"stack:dev:down": "./stack.sh dev-down",
+		"stack:prod": "./stack.sh prod-up",
+		"stack:prod:down": "./stack.sh prod-down",
 		"containers:stop": "dotenv -e .env -- docker compose -f dev-docker-compose.yml stop"
 	},
 	"devDependencies": {
