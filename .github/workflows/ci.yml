@@ -99,9 +99,17 @@ jobs:
       - run: npx playwright test -c tests --project=unit
         env:
           PW_SKIP_STACK: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/reports/unit.json
 
       # The API specs start the services themselves (see tests/playwright.config.ts).
       - run: npx playwright test -c tests api/
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/reports/api.json
+
+      # Counts and failed tests on the run page, also when a step above failed.
+      - name: Summary
+        if: always()
+        run: node .github/scripts/summary.mjs reports/unit.json reports/api.json
 
       - uses: actions/upload-artifact@v4
         if: failure()

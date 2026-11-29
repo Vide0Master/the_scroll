@@ -108,7 +108,12 @@ const areas = [
 export default defineConfig({
 	testDir: '.',
 	outputDir: './.results',
-	reporter: [['list'], ['html', { outputFolder: './.report', open: 'never' }]],
+	reporter: [
+		['list'],
+		['html', { outputFolder: './.report', open: 'never' }],
+		// Only when asked for (CI): without an output name the json reporter prints to stdout.
+		...(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ? [['json'] as ['json']] : []),
+	],
 	// Tests share one dev database and one Redis cache, so they run one at a time.
 	workers: 1,
 	fullyParallel: false,
