@@ -79,3 +79,7 @@ The compose project runs three replicas of each service behind an nginx gateway,
 ## Conventions
 
 Conventional Commits, Prettier and ESLint as configured in the repository, one logical change per commit.
+
+## License
+
+[MIT](LICENSE)

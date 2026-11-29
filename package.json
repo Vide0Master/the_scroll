@@ -1,6 +1,7 @@
 {
 	"name": "the-scroll",
 	"private": true,
+	"license": "MIT",
 	"workspaces": [
 		"services/*",
 		"packages/*"
