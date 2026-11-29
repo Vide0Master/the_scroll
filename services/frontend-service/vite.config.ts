@@ -34,6 +34,12 @@ export default defineConfig({
 				changeOrigin: true,
 				rewrite: (path) => path.replace(/^\/api/, ''),
 			},
+			// The live stream is its own service; this must come before the plain notifications route.
+			'/api/notifications/stream': {
+				target: `http://localhost:${process.env.PORT_REALTIME_SERVICE || 3025}`,
+				changeOrigin: true,
+				rewrite: (path) => path.replace(/^\/api/, ''),
+			},
 			'/api/notifications': {
 				target: `http://localhost:${usersPort}`,
 				changeOrigin: true,
