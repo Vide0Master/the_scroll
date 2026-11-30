@@ -8,13 +8,15 @@ import { prisma as userDb } from '../../../services/user-service/src/lib/prisma'
 import { prisma as postDb } from '../../../services/post-service/src/lib/prisma';
 import { deleteVector, upsertVector } from '../../../services/vector-service/src/lib/qdrant';
 import { createWorkerVerifier } from '../../../services/vector-service/src/lib/verifierPool';
+import { seedInteractions } from './interact';
 import { FIRST, LAST } from './names';
 import { createRandom } from './rng';
 import { LANGS, TOPICS, compose } from './topics';
 
 // Synthetic people for measuring the feed.
 //   npm run seed:sim            adds PER_TOPIC accounts (sim_<name>_<nnnn>) for every topic, each with its own
-//                               posts and vectors (embedded with the same model the clients use)
+//                               posts, vectors (embedded with the same model the clients use), and the
+//                               views, likes, replies and follows between them
 //   npm run seed:sim -- --clean removes them, their posts and their vectors (only `sim_` accounts)
 // Accounts have no avatar or banner, so the standard placeholders show. The ground truth (who likes
 // which topics, which post is about what) goes to MANIFEST for `simulate.ts`.
@@ -58,7 +60,11 @@ async function clean() {
 		await deleteVector(postID);
 	}
 
+	// Their likes and views on others' posts, then their own posts (replies included).
 	await postDb.postLike.deleteMany({ where: { userID: { in: ids } } });
+	await postDb.postView.deleteMany({ where: { userID: { in: ids } } });
+	await postDb.bookmark.deleteMany({ where: { userID: { in: ids } } });
+	await postDb.repost.deleteMany({ where: { userID: { in: ids } } });
 	await postDb.post.deleteMany({ where: { authorID: { in: ids } } });
 	await userDb.user.deleteMany({ where: { userID: { in: ids } } });
 	rmSync(MANIFEST, { force: true });
@@ -169,6 +175,7 @@ async function seed() {
 	console.log(
 		`Added ${userRows.length} accounts and ${postRows.length} posts in ${topics.length} topics.`,
 	);
+	console.log('Interactions:', await seedInteractions(manifest, random));
 }
 
 export const loadManifest = (): Manifest => JSON.parse(readFileSync(MANIFEST, 'utf8'));
