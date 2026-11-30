@@ -12,6 +12,7 @@
 		"lint": "eslint . --fix",
 		"dev": "dotenv -e .env -- ./dev.sh",
 		"db:migrate": "dotenv -e .env -- ./migrate.sh",
+		"db:deploy": "for s in user-service post-service media-service; do (cd services/$s && ../../node_modules/.bin/dotenv -e ../../.env -- npm run db:migrate:prod) || exit 1; done",
 		"db:generate": "dotenv -e .env -- turbo run db:generate",
 		"test": "dotenv -e .env -- playwright test -c tests",
 		"test:coverage": "./tests/coverage/run.sh",

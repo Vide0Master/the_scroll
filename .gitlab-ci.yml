@@ -1,10 +1,10 @@
 # Checks that need no database, services or browser: lint, types, unit tests, dependency audit.
-# The Playwright api/e2e suites need the whole stack (Postgres, Redis, Qdrant, the services), so
-# they run locally (`npm test`), not here. Image builds need a runner with Docker and the `docker`
-# tag; without one that job simply stays pending.
+# The `tests` job runs the Playwright api and e2e suites against throw-away Postgres, Redis and
+# Qdrant services (ci/test.env). Image builds need a runner with Docker and the `docker` tag;
+# without one that job simply stays pending.
 image: node:24-slim
 
-stages: [check, build]
+stages: [check, test, build]
 
 default:
   cache:
@@ -45,6 +45,38 @@ audit:
   allow_failure: true
   script:
     - npm audit --omit=dev --audit-level=high
+
+# The model is not in the repository, so vector-service runs with verification off and the browser
+# falls back to the chronological feed: the specs that need the model skip themselves or are not
+# counted here (see README, "The model").
+tests:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.64.0-noble
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  timeout: 1h
+  services:
+    - name: danielptv/postgres-multiple-databases:16-alpine3.18
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+    - name: qdrant/qdrant:v1.12.4
+      alias: qdrant
+  variables:
+    POSTGRES_USER: admin
+    POSTGRES_PASSWORD: ci-only-password
+    POSTGRES_MULTIPLE_DATABASES: users-service:admin,posts-service:admin,media-service:admin
+  script:
+    - *install
+    - cp ci/test.env .env
+    - npm run db:generate
+    - npm run db:deploy
+    - npx dotenv -e .env -- npx playwright test -c tests api/ e2e/
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths: [tests/.report/, tests/.results/]
 
 # The model is not in the repository (see README); the web image builds without it.
 images:

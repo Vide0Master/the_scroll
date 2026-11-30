@@ -47,7 +47,7 @@ Node.js 24, npm, Docker with Compose.
 npm ci
 cp .env.example .env        # then fill in the values
 npm run db:generate
-npm run db:migrate
+npm run db:deploy          # applies the existing migrations (db:migrate is for writing new ones)
 npm run dev                 # starts Postgres, Redis, Qdrant and every service
 ```
 
@@ -79,7 +79,7 @@ npm test                    # everything
 npm run test:coverage       # whole suite with V8 coverage of the services (stops both stacks; report in coverage/)
 ```
 
-`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. `.gitlab-ci.yml` runs lint, the type check, the unit tests and a dependency audit (the API and browser suites need the whole stack and run locally); on the default branch it also builds the images where a Docker runner exists.
+`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. `.gitlab-ci.yml` runs lint, the type check, the unit tests and a dependency audit, then a `tests` job with the API and browser suites against throw-away Postgres, Redis and Qdrant services (`ci/test.env`, no model, so verification is off); on the default branch it also builds the images where a Docker runner exists.
 
 ## Production
 
