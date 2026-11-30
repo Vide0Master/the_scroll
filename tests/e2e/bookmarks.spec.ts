@@ -14,14 +14,14 @@ test.describe('bookmarks', () => {
 		try {
 			await userPage.goto(`/u/${otherAccount.userName}`);
 			const card = userPage.locator('article', { hasText: 'e2e keep this one' });
-			await card.getByRole('button', { name: '[save]' }).click();
-			await expect(card.getByRole('button', { name: '[saved]' })).toBeVisible();
+			await card.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(card.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
 
 			await userPage.goto('/bookmarks');
 			const saved = userPage.locator('article', { hasText: 'e2e keep this one' });
 			await expect(saved).toBeVisible();
 
-			await saved.getByRole('button', { name: '[saved]' }).click();
+			await saved.getByRole('button', { name: 'Saved', exact: true }).click();
 			await userPage.reload();
 			await expect(userPage.getByText('Nothing saved yet')).toBeVisible();
 		} finally {

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { png, removeUploaded } from '../support/media';
+import { chooseFromPostMenu, openPostMenu } from '../support/postMenu';
 
 async function createPostViaApi(
 	api: import('@playwright/test').APIRequestContext,
@@ -166,12 +167,12 @@ test.describe('deleting', () => {
 		await userPage.goto(`/post/${post.postID}`);
 
 		const card = userPage.locator('article', { hasText: 'e2e doomed post' });
-		await card.getByRole('button', { name: '[Delete]' }).click();
+		await chooseFromPostMenu(card, 'delete');
 		const dialog = userPage.getByRole('dialog', { name: 'Delete this post?' });
 		await dialog.getByRole('button', { name: 'Cancel' }).click();
 		await expect(card).toContainText('e2e doomed post');
 
-		await card.getByRole('button', { name: '[Delete]' }).click();
+		await chooseFromPostMenu(card, 'delete');
 		await userPage
 			.getByRole('dialog')
 			.getByRole('button', { name: 'Delete', exact: true })
@@ -187,7 +188,7 @@ test.describe('deleting', () => {
 		await expect(deleted).not.toContainText(`@${account.userName}`);
 		// The opened card has no whole-card link either, so any link would be a profile one.
 		await expect(deleted.getByRole('link')).toHaveCount(0);
-		await expect(deleted.getByRole('button', { name: '[Delete]' })).toHaveCount(0);
+		await expect(deleted.getByRole('button', { name: 'More actions' })).toHaveCount(0);
 		await expect(userPage.locator('article', { hasText: 'e2e reply to doomed' })).toBeVisible();
 
 		await userPage.reload();
@@ -209,7 +210,8 @@ test.describe('deleting', () => {
 
 		const card = userPage.locator('article', { hasText: 'e2e not deletable' });
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: '[Delete]' })).toHaveCount(0);
+		await openPostMenu(card);
+		await expect(card.getByRole('menuitem', { name: 'delete' })).toHaveCount(0);
 	});
 });
 
@@ -219,7 +221,7 @@ test.describe('editing', () => {
 		await userPage.goto('/');
 
 		const card = userPage.locator('article', { hasText: 'e2e before edit' });
-		await card.getByRole('button', { name: '[Edit]' }).click();
+		await chooseFromPostMenu(card, 'edit');
 
 		const dialog = userPage.getByRole('dialog', { name: 'Edit' });
 		await dialog.getByRole('textbox').fill('e2e after edit');
@@ -249,7 +251,8 @@ test.describe('editing', () => {
 
 		const card = userPage.locator('article', { hasText: 'e2e not yours' });
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: '[Edit]' })).toHaveCount(0);
+		await openPostMenu(card);
+		await expect(card.getByRole('menuitem', { name: 'edit' })).toHaveCount(0);
 	});
 });
 

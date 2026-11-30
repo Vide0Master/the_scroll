@@ -74,7 +74,7 @@ test.describe('quality of life', () => {
 			).json();
 			await userPage.goto(`/post/${created.post.postID}`);
 
-			await userPage.getByRole('button', { name: '[share]' }).click();
+			await userPage.getByRole('button', { name: 'Share', exact: true }).click();
 
 			await expect(
 				userPage.getByRole('status').filter({ hasText: 'Link copied' }),
@@ -114,8 +114,10 @@ test.describe('quality of life', () => {
 			await author.dispose();
 
 			await userPage.goto(`/post/${created.post.postID}`);
-			await userPage.getByRole('button', { name: '[like]' }).click();
-			await expect(userPage.getByRole('button', { name: '[unlike 1]' })).toBeVisible();
+			await userPage.getByRole('button', { name: 'Like', exact: true }).click();
+			await expect(
+				userPage.getByRole('button', { name: 'Unlike 1', exact: true }),
+			).toBeVisible();
 		});
 	});
 
@@ -188,7 +190,7 @@ test.describe('quality of life', () => {
 			await expect(focused).toHaveCount(1);
 
 			await userPage.keyboard.press('l');
-			await expect(focused.getByRole('button', { name: /\[unlike/i })).toBeVisible();
+			await expect(focused.getByRole('button', { name: /^unlike/i })).toBeVisible();
 
 			await userPage.keyboard.press('?');
 			await expect(

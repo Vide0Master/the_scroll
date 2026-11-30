@@ -28,9 +28,12 @@ test.describe('replying', () => {
 		const card = userPage.locator('article', { hasText: reply });
 		await expect(card).toBeVisible();
 		await expect(card).toContainText('Replying to');
-		await expect(userPage.locator('article', { hasText: text }).first()).toContainText(
-			'[Reply 1]',
-		);
+		await expect(
+			userPage
+				.locator('article', { hasText: text })
+				.first()
+				.getByRole('button', { name: 'Reply 1', exact: true }),
+		).toBeVisible();
 		await expect(userPage.getByText('No replies yet.')).toHaveCount(0);
 		await expect(userPage.getByPlaceholder('Post your reply')).toHaveValue('');
 	});
@@ -45,7 +48,7 @@ test.describe('replying', () => {
 
 		await userPage
 			.locator('article', { hasText: text })
-			.getByRole('button', { name: '[Reply]' })
+			.getByRole('button', { name: /^reply/i })
 			.click();
 
 		await expect(userPage).toHaveURL(`/post/${post.postID}`);

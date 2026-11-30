@@ -307,6 +307,9 @@ export const en = {
 		loadError: 'Could not load posts. Try again later.',
 	},
 	post: {
+		matchLine: 'Found by your interests',
+		matchHide: 'Hide',
+		more: 'More actions',
 		match: 'Why this',
 		matchTitle: 'How the model sees this post',
 		matchHint:

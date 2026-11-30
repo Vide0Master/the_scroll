@@ -66,35 +66,33 @@ export function PostMatchPanel({ post, userID }: { post: FeedPost; userID: strin
 				<p className='mt-2 text-muted'>{t('post.matchUnavailable')}</p>
 			)}
 			{loaded.status === 'ready' && (
-				<div className='mt-3 flex flex-wrap gap-4'>
+				<div className='mt-3'>
 					<VectorFingerprint
 						vector={loaded.vector}
 						label={t('post.matchTitle')}
 					/>
-					<div className='min-w-48 flex-1'>
-						{loaded.matches.length === 0 && (
-							<p className='text-muted'>{t('post.matchNoProfile')}</p>
-						)}
-						<ul className='space-y-2'>
-							{loaded.matches.map((match) => (
-								<li key={match.rank}>
-									<div className='flex justify-between font-mono'>
-										<span>{t('post.matchInterest', { rank: match.rank })}</span>
-										<span className='text-muted'>
-											{t(`post.matchStates.${match.state}`)} ·{' '}
-											{match.cosine.toFixed(2)}
-										</span>
-									</div>
-									<div className='mt-1 h-1.5 border border-line'>
-										<div
-											className='h-full bg-accent'
-											style={{ width: `${Math.max(0, match.cosine) * 100}%` }}
-										/>
-									</div>
-								</li>
-							))}
-						</ul>
-					</div>
+					{loaded.matches.length === 0 && (
+						<p className='mt-3 text-muted'>{t('post.matchNoProfile')}</p>
+					)}
+					<ul className='mt-3 space-y-2'>
+						{loaded.matches.map((match) => (
+							<li key={match.rank}>
+								<div className='flex justify-between font-mono'>
+									<span>{t('post.matchInterest', { rank: match.rank })}</span>
+									<span className='text-muted'>
+										{t(`post.matchStates.${match.state}`)} ·{' '}
+										{match.cosine.toFixed(2)}
+									</span>
+								</div>
+								<div className='mt-1 h-1.5 border border-line'>
+									<div
+										className='h-full bg-accent'
+										style={{ width: `${Math.max(0, match.cosine) * 100}%` }}
+									/>
+								</div>
+							</li>
+						))}
+					</ul>
 				</div>
 			)}
 		</section>

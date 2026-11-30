@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Squares2X2Icon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import type { FeedPost } from '@the-scroll/types';
 import { Avatar } from '../elements/Avatar';
@@ -166,8 +167,6 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					isOwnPost={isOwnPost}
 					canModerate={canModerate}
 					isLiking={isLiking}
-					isMatchOpen={isMatchOpen}
-					onMatch={() => setIsMatchOpen((open) => !open)}
 					onReply={() => navigate(postPath(post.postID), { state: { focusReply: true } })}
 					onLike={toggleLike}
 					onBookmark={toggleBookmark}
@@ -178,6 +177,26 @@ export function PostCard({ post: initialPost, isOpened = false, onChange }: Post
 					onDelete={() => setIsConfirmingDelete(true)}
 					onRemove={() => setIsConfirmingRemoval(true)}
 				/>
+			)}
+
+			{/* Posts the vector search picked say so; what the model saw opens on request. */}
+			{post.vectorMatch && user && !post.isDeleted && (
+				<div className='relative mt-2 flex items-center gap-2 border-t border-line pt-2 font-mono text-[11px] uppercase tracking-wide text-muted'>
+					<Squares2X2Icon
+						className='size-4'
+						strokeWidth={1.25}
+					/>
+					<span>{t('post.matchLine')}</span>
+					<button
+						type='button'
+						data-action='match'
+						aria-expanded={isMatchOpen}
+						onClick={() => setIsMatchOpen((open) => !open)}
+						className='ml-auto uppercase text-accent hover:underline'
+					>
+						{t(isMatchOpen ? 'post.matchHide' : 'post.match')} {isMatchOpen ? '↑' : '→'}
+					</button>
+				</div>
 			)}
 
 			{isMatchOpen && user && (

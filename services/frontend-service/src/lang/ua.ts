@@ -309,6 +309,9 @@ export const ua: TranslationKeys = {
 		loadError: 'Не вдалося завантажити дописи. Спробуйте пізніше.',
 	},
 	post: {
+		matchLine: 'Знайдено за вашими інтересами',
+		matchHide: 'Сховати',
+		more: 'Більше дій',
 		match: 'чому це',
 		matchTitle: 'Як модель бачить цей пост',
 		matchHint:

@@ -2,6 +2,7 @@ import { createAccount, deleteAccount } from '../support/accounts';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { setRoles, signIn } from '../support/session';
+import { chooseFromPostMenu, openPostMenu } from '../support/postMenu';
 
 // `account` lives as long as the worker: roles given to it must not leak into other tests.
 test.afterEach(async ({ account }) => {
@@ -21,7 +22,7 @@ test.describe('reports', () => {
 			await userPage.goto(`/u/${otherAccount.userName}`);
 			const card = userPage.locator('article', { hasText: 'e2e post to report' });
 
-			await card.getByRole('button', { name: '[report]' }).click();
+			await chooseFromPostMenu(card, 'report');
 			const dialog = userPage.getByRole('dialog');
 			await expect(dialog.getByRole('button', { name: 'Send report' })).toBeDisabled();
 
@@ -41,7 +42,8 @@ test.describe('reports', () => {
 
 		const card = userPage.locator('article', { hasText: 'e2e my own post' }).first();
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: '[report]' })).toHaveCount(0);
+		await openPostMenu(card);
+		await expect(card.getByRole('menuitem', { name: 'report' })).toHaveCount(0);
 	});
 
 	test('a moderator sees the report in the admin panel and closes it', async ({

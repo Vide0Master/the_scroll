@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { setRoles, signIn } from '../support/session';
+import { chooseFromPostMenu, openPostMenu } from '../support/postMenu';
 
 // `account` lives as long as the worker: roles given to it must not leak into other tests.
 test.afterEach(async ({ account }) => {
@@ -100,16 +101,11 @@ test.describe('removing a post from its card', () => {
 		await setRoles(account, ['MODERATOR']);
 		await userPage.goto('/');
 
-		await expect(
-			userPage
-				.locator('article', { hasText: 'e2e my own post' })
-				.getByRole('button', { name: '[Remove]' }),
-		).toHaveCount(0);
+		const own = userPage.locator('article', { hasText: 'e2e my own post' });
+		await openPostMenu(own);
+		await expect(own.getByRole('menuitem', { name: 'remove' })).toHaveCount(0);
 
-		await userPage
-			.locator('article', { hasText: text })
-			.getByRole('button', { name: '[Remove]' })
-			.click();
+		await chooseFromPostMenu(userPage.locator('article', { hasText: text }), 'remove');
 		await userPage
 			.getByRole('dialog')
 			.getByRole('button', { name: 'Remove', exact: true })
@@ -132,6 +128,7 @@ test.describe('removing a post from its card', () => {
 
 		const card = userPage.locator('article', { hasText: text });
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: '[Remove]' })).toHaveCount(0);
+		await openPostMenu(card);
+		await expect(card.getByRole('menuitem', { name: 'remove' })).toHaveCount(0);
 	});
 });

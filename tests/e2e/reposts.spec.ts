@@ -15,8 +15,10 @@ test.describe('reposts', () => {
 		try {
 			await userPage.goto(`/u/${otherAccount.userName}`);
 			const card = userPage.locator('article', { hasText: 'e2e share this one' });
-			await card.getByRole('button', { name: '[repost]' }).click();
-			await expect(card.getByRole('button', { name: '[reposted 1]' })).toBeVisible();
+			await card.getByRole('button', { name: 'Repost', exact: true }).click();
+			await expect(
+				card.getByRole('button', { name: 'Reposted 1', exact: true }),
+			).toBeVisible();
 
 			await userPage.goto(`/u/${account.userName}`);
 			await userPage.getByRole('tab', { name: 'Reposts' }).click();
