@@ -6,6 +6,7 @@
 // so run it with the same env as the stack. Every simulated user sends its own X-Forwarded-For
 // (the gateway trusts it from private networks), otherwise one address would hit the flood limits.
 import { execFileSync } from 'node:child_process';
+import { prisma as postDb } from '../../services/post-service/src/lib/prisma';
 import { createAccount, deleteAccount, type TestAccount } from '../support/accounts';
 import { API_URL } from '../support/env';
 
@@ -18,12 +19,18 @@ const SECONDS = Number(arg('seconds', '20'));
 /** Mean pause between one user's requests; 0 asks for the most the stack can serve. */
 const THINK_MS = Number(arg('think', '1000'));
 const WRITERS = 20;
+/** Posts written straight into the database first, so feeds and searches have something to page through. */
+const SEED_POSTS = Number(arg('posts', '5000'));
 
 interface Result {
 	status: number;
+	/** Route without ids, for telling which calls fail. */
+	route: string;
 	ms: number;
 }
 
+const routeOf = (init: RequestInit, path: string) =>
+	`${init.method ?? 'GET'} ${path.replace(/[0-9a-f-]{36}/g, ':id').replace(/\?.*/, '')}`;
 const fakeIP = (n: number) => `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
 const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -34,6 +41,10 @@ async function login(account: TestAccount): Promise<string> {
 		headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.250.0.1' },
 		body: JSON.stringify({ loginName: account.userName, password: account.password }),
 	});
+
+	if (!response.ok) {
+		throw new Error(`login failed: ${response.status}`);
+	}
 
 	return response.headers
 		.getSetCookie()
@@ -115,6 +126,17 @@ async function main() {
 		writers.push({ account, cookie: await login(account) });
 	}
 
+	if (SEED_POSTS > 0) {
+		const now = Date.now();
+		await postDb.post.createMany({
+			data: Array.from({ length: SEED_POSTS }, (_, n) => ({
+				authorID: writers[n % WRITERS].account.userID,
+				content: `load seed ${n} the quick brown fox jumps over the lazy dog #load${n % 50}`,
+				createdAt: new Date(now - n * 60_000),
+			})),
+		});
+	}
+
 	const feed = (await (await fetch(`${API_URL}/posts/feed?limit=50`)).json()) as {
 		posts: { postID: string; authorID: string }[];
 	};
@@ -156,9 +178,17 @@ async function main() {
 							signal: AbortSignal.timeout(15_000),
 						});
 						await response.arrayBuffer();
-						results.push({ status: response.status, ms: performance.now() - started });
+						results.push({
+							status: response.status,
+							route: routeOf(init, path),
+							ms: performance.now() - started,
+						});
 					} catch {
-						results.push({ status: 0, ms: performance.now() - started });
+						results.push({
+							status: 0,
+							route: routeOf(init, path),
+							ms: performance.now() - started,
+						});
 					}
 				};
 
@@ -208,6 +238,17 @@ async function main() {
 			);
 			console.log(rows.at(-1));
 
+			const failures = new Map<string, number>();
+
+			for (const result of results.filter((r) => r.status >= 400 || r.status === 0)) {
+				const key = `${result.status} ${result.route}`;
+				failures.set(key, (failures.get(key) ?? 0) + 1);
+			}
+
+			for (const [key, count] of failures) {
+				console.log(`        ${count} x ${key}`);
+			}
+
 			const bad = (serverErrors + failed) / Math.max(1, results.length);
 
 			if (bad > 0.2) {
@@ -233,6 +274,10 @@ async function main() {
 				? `\ncontainers restarted or down: ${changed.map(([n]) => n).join(', ')}`
 				: '\nno container restarted',
 		);
+
+		await postDb.post.deleteMany({
+			where: { authorID: { in: writers.map(({ account }) => account.userID) } },
+		});
 
 		for (const { account } of writers) {
 			await deleteAccount(account).catch(() => undefined);
