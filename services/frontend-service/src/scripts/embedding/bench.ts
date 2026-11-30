@@ -310,35 +310,35 @@ export async function runBench(
 /* eslint-disable @typescript-eslint/naming-convention */
 const SOURCES = {
 	'userAgentData.model': 'userAgentData.model',
-	'android-user-agent': 'user agent, токен модели Android',
-	'screen-size': 'размер экрана, браузер скрывает модель',
-	'webgl-renderer': 'имя видеокарты WebGL',
+	'android-user-agent': 'user agent, Android model token',
+	'screen-size': 'screen size, the browser hides the model',
+	'webgl-renderer': 'WebGL graphics card name',
 } as const;
 
 const OS_NOTES = {
-	'ios-version-frozen': 'Safari 26 и новее замораживает версию на 18.6',
-	'ipados-version-hidden': 'версия скрыта: user agent говорит macOS 10.15.7',
-	'windows-10-or-11': '10 и 11 неотличимы без userAgentData',
-	'macos-version-hidden': 'версия скрыта: user agent у любого Mac говорит 10.15.7',
+	'ios-version-frozen': 'Safari 26 and newer freezes the version at 18.6',
+	'ipados-version-hidden': 'version hidden: the user agent says macOS 10.15.7',
+	'windows-10-or-11': '10 and 11 cannot be told apart without userAgentData',
+	'macos-version-hidden': 'version hidden: every Mac user agent says 10.15.7',
 } as const;
 /* eslint-enable @typescript-eslint/naming-convention */
 
 const orDash = (value: unknown) =>
 	value === null || value === undefined || value === '' ? '-' : String(value);
 const yesNo = (value: boolean | null | undefined) =>
-	value === null || value === undefined ? '-' : value ? 'да' : 'нет';
+	value === null || value === undefined ? '-' : value ? 'yes' : 'no';
 
 function visitLines(name: string, v: BenchVisit, fromCache: boolean): string[] {
 	return [
 		name,
 		fromCache
-			? `  чтение из кеша:        ${orDash(v.downloadMs)} мс, ${v.downloadedMB} МБ`
-			: `  скачивание:            ${orDash(v.downloadMs)} мс, ${v.downloadedMB} МБ${v.downloadMs ? ` (${round(v.downloadedMB / (v.downloadMs / 1000))} МБ/с)` : ''}`,
-		`  инициализация (компиляция): ${orDash(v.initMs)} мс`,
-		`  первый вектор:         ${orDash(v.firstVectorMs)} мс`,
-		`  всего до вектора:      ${v.totalMs} мс`,
-		`  задержка:              медиана ${v.medianMs} мс, p95 ${v.p95Ms} мс, максимум ${v.maxMs} мс (${v.samples} замеров)`,
-		`  совпадение (мин. косинус): ${v.parityMin}`,
+			? `  read from cache:       ${orDash(v.downloadMs)} ms, ${v.downloadedMB} MB`
+			: `  download:              ${orDash(v.downloadMs)} ms, ${v.downloadedMB} MB${v.downloadMs ? ` (${round(v.downloadedMB / (v.downloadMs / 1000))} MB/s)` : ''}`,
+		`  initialisation (compile): ${orDash(v.initMs)} ms`,
+		`  first vector:          ${orDash(v.firstVectorMs)} ms`,
+		`  total to a vector:     ${v.totalMs} ms`,
+		`  latency:               median ${v.medianMs} ms, p95 ${v.p95Ms} ms, max ${v.maxMs} ms (${v.samples} samples)`,
+		`  parity (min. cosine): ${v.parityMin}`,
 	];
 }
 
@@ -348,75 +348,75 @@ export function formatReport(report: BenchReport): string {
 	const gpu = device.webgpu;
 	const gl = device.webgl;
 	const ran = runtime
-		? `${runtime.device.toUpperCase()} (процессор, ONNX Runtime Web${runtime.onnxruntime ? ` ${runtime.onnxruntime}` : ''}, ${runtime.dtype}), ` +
-			`SIMD: ${yesNo(runtime.simd ?? device.wasm.simd)}, потоков: ${orDash(runtime.numThreads)} ` +
-			`(${runtime.crossOriginIsolated ? 'страница изолирована, потоки доступны' : 'страница не изолирована: один поток'}), вынос в отдельный воркер ORT: ${yesNo(runtime.proxy)}`
-		: 'неизвестно (воркер не сообщил)';
+		? `${runtime.device.toUpperCase()} (CPU, ONNX Runtime Web${runtime.onnxruntime ? ` ${runtime.onnxruntime}` : ''}, ${runtime.dtype}), ` +
+			`SIMD: ${yesNo(runtime.simd ?? device.wasm.simd)}, threads: ${orDash(runtime.numThreads)} ` +
+			`(${runtime.crossOriginIsolated ? 'page is isolated, threads available' : 'page is not isolated: one thread'}), ORT in its own worker: ${yesNo(runtime.proxy)}`
+		: 'unknown (the worker did not report)';
 	const source = identified.modelSource ? SOURCES[identified.modelSource] : '';
 	const modelLine = identified.model
-		? `${identified.model} [источник: ${source}]`
+		? `${identified.model} [source: ${source}]`
 		: identified.modelCandidates.length > 0
-			? `НЕ получено автоматически; по размеру экрана подходят: ${identified.modelCandidates.join(' / ')} [источник: ${source}]`
-			: 'НЕ получено автоматически (браузер не отдаёт модель)';
+			? `NOT detected automatically; by screen size it could be: ${identified.modelCandidates.join(' / ')} [source: ${source}]`
+			: 'NOT detected automatically (the browser does not give the model)';
 
 	return [
-		`БЕНЧМАРК МОДЕЛИ THE SCROLL  ${report.at}`,
-		`модель: ${report.modelID} (transformers.js ${orDash(runtime?.transformers)})`,
-		`вердикт: ${report.parityOk ? `векторы совпадают с эталоном (косинус >= ${PARITY_THRESHOLD})` : `векторы ОТЛИЧАЮТСЯ от эталона (косинус < ${PARITY_THRESHOLD}): сервер отклонил бы это устройство`}`,
+		`THE SCROLL MODEL BENCHMARK  ${report.at}`,
+		`model: ${report.modelID} (transformers.js ${orDash(runtime?.transformers)})`,
+		`verdict: ${report.parityOk ? `vectors match the reference (cosine >= ${PARITY_THRESHOLD})` : `vectors DIFFER from the reference (cosine < ${PARITY_THRESHOLD}): the server would reject this device`}`,
 		'',
-		'НА ЧЁМ ЗАПУСКАЛАСЬ МОДЕЛЬ',
+		'WHAT THE MODEL RAN ON',
 		`  ${ran}`,
-		'  Всегда на процессоре через WebAssembly. Страница не может обратиться к Neural Engine/NPU,',
-		'  а модель не запрашивает ни WebGPU, ни WebNN: ниже они указаны только как то, что умеет устройство.',
+		'  Always on the CPU through WebAssembly. A page cannot reach the Neural Engine/NPU,',
+		'  and the model asks for neither WebGPU nor WebNN: they are listed below only as what the device can do.',
 		'',
-		'ОПРЕДЕЛЕНО АВТОМАТИЧЕСКИ (насколько получилось по данным, доступным странице)',
-		`  модель устройства: ${modelLine}`,
-		`  система: ${identified.os ?? 'НЕ получено автоматически'}${identified.osNote ? ` (${OS_NOTES[identified.osNote]})` : ''}`,
-		`  браузер: ${identified.browser ?? 'НЕ получено автоматически'}${identified.engine ? `, движок: ${identified.engine} (единственный движок, разрешённый на iOS и iPadOS)` : ''}`,
+		'DETECTED AUTOMATICALLY (as far as the data available to a page allows)',
+		`  device model: ${modelLine}`,
+		`  system: ${identified.os ?? 'NOT detected automatically'}${identified.osNote ? ` (${OS_NOTES[identified.osNote]})` : ''}`,
+		`  browser: ${identified.browser ?? 'NOT detected automatically'}${identified.engine ? `, engine: ${identified.engine} (the only engine allowed on iOS and iPadOS)` : ''}`,
 		'',
-		'УКАЗАНО ВРУЧНУЮ (пустое значение значит «не заполнено»)',
-		`  устройство: ${orDash(declared.device)}`,
-		`  система: ${orDash(declared.os)}`,
-		`  браузер: ${orDash(declared.browser)}`,
-		`  режим энергосбережения / зарядка: ${orDash(declared.power)}`,
-		`  заметки: ${orDash(declared.notes)}`,
+		'ENTERED BY HAND (an empty value means "not filled in")',
+		`  device: ${orDash(declared.device)}`,
+		`  system: ${orDash(declared.os)}`,
+		`  browser: ${orDash(declared.browser)}`,
+		`  low power mode / charging: ${orDash(declared.power)}`,
+		`  notes: ${orDash(declared.notes)}`,
 		'',
 		...(report.previousRun
 			? [
-					'ПРЕДЫДУЩИЙ ЗАПУСК ОБОРВАЛСЯ (страница перезагрузилась до конца теста, обычно вкладку закрывает система из-за памяти)',
-					`  начат: ${report.previousRun.startedAt}`,
+					'THE PREVIOUS RUN WAS CUT OFF (the page reloaded before the test ended, usually the system closed the tab because of memory)',
+					`  started: ${report.previousRun.startedAt}`,
 					...report.previousRun.trail
 						.slice(-12)
-						.map(({ ms, step }) => `  +${ms} мс  ${step}`),
+						.map(({ ms, step }) => `  +${ms} ms  ${step}`),
 					'',
 				]
 			: []),
-		...visitLines('ХОЛОДНЫЙ СТАРТ (кеш очищен, файлы скачиваются)', report.cold, false),
+		...visitLines('COLD START (cache cleared, files are downloaded)', report.cold, false),
 		'',
-		...visitLines('ТЁПЛЫЙ СТАРТ (файлы из кеша)', report.warm, true),
+		...visitLines('WARM START (files from the cache)', report.warm, true),
 		'',
-		'УСТРОЙСТВО (что видит страница; «-» значит, браузер это скрывает)',
+		'DEVICE (what the page sees; "-" means the browser hides it)',
 		`  user agent: ${device.userAgent}`,
-		`  платформа: ${orDash(device.platform)}, производитель: ${orDash(device.vendor)}, точек касания: ${device.maxTouchPoints}`,
-		`  ядра (логические): ${orDash(device.hardwareConcurrency)}, память (ГБ, округляет браузер): ${orDash(device.deviceMemoryGB)}`,
+		`  platform: ${orDash(device.platform)}, vendor: ${orDash(device.vendor)}, touch points: ${device.maxTouchPoints}`,
+		`  cores (logical): ${orDash(device.hardwareConcurrency)}, memory (GB, rounded by the browser): ${orDash(device.deviceMemoryGB)}`,
 		`  userAgentData: ${device.userAgentData ? JSON.stringify(device.userAgentData) : '-'}`,
-		`  экран: ${device.screen.width}x${device.screen.height} (доступно ${device.screen.availWidth}x${device.screen.availHeight}), окно ${device.screen.viewport}, ` +
-			`плотность пикселей ${device.screen.pixelRatio}, ${device.screen.colorDepth} бит, ${orDash(device.screen.orientation)}, HDR: ${yesNo(device.screen.hdr)}`,
-		`  видеокарта (WebGL, реальное имя): ${gl ? `${orDash(gl.vendor)} / ${orDash(gl.renderer)}` : '-'}`,
-		`  видеокарта (WebGL, замаскированное имя): ${gl ? `${gl.maskedVendor} / ${gl.maskedRenderer}` : '-'}`,
-		`  WebGPU: ${gpu.available ? `${orDash(gpu.vendor)} / ${orDash(gpu.architecture)} / ${orDash(gpu.device)} / ${orDash(gpu.description)}${gpu.isFallback ? ' (программный адаптер)' : ''}` : 'недоступен'}`,
-		`  лимиты WebGPU: ${gpu.limits ? JSON.stringify(gpu.limits) : '-'}`,
-		`  WebNN есть: ${yesNo(device.webnn)}`,
-		`  WebAssembly: SIMD ${yesNo(device.wasm.simd)}, общая память ${yesNo(device.wasm.sharedMemory)}`,
-		`  разрешение таймера: ${orDash(device.timerResolutionMs)} мс (точнее этого замеры не бывают)`,
-		`  хранилище: ${device.storage ? `занято ${device.storage.usageMB} МБ из квоты ${device.storage.quotaMB} МБ` : '-'}`,
-		`  куча JS: ${orDash(device.heapMB)} МБ`,
-		`  сеть: ${device.connection ? JSON.stringify(device.connection) : '-'}`,
-		`  страница: ${device.context.protocol}, безопасный контекст: ${yesNo(device.context.secureContext)}, изоляция (COOP/COEP): ${yesNo(device.context.crossOriginIsolated)}, ` +
+		`  screen: ${device.screen.width}x${device.screen.height} (available ${device.screen.availWidth}x${device.screen.availHeight}), window ${device.screen.viewport}, ` +
+			`pixel ratio ${device.screen.pixelRatio}, ${device.screen.colorDepth} bit, ${orDash(device.screen.orientation)}, HDR: ${yesNo(device.screen.hdr)}`,
+		`  graphics card (WebGL, real name): ${gl ? `${orDash(gl.vendor)} / ${orDash(gl.renderer)}` : '-'}`,
+		`  graphics card (WebGL, masked name): ${gl ? `${gl.maskedVendor} / ${gl.maskedRenderer}` : '-'}`,
+		`  WebGPU: ${gpu.available ? `${orDash(gpu.vendor)} / ${orDash(gpu.architecture)} / ${orDash(gpu.device)} / ${orDash(gpu.description)}${gpu.isFallback ? ' (software adapter)' : ''}` : 'unavailable'}`,
+		`  WebGPU limits: ${gpu.limits ? JSON.stringify(gpu.limits) : '-'}`,
+		`  WebNN present: ${yesNo(device.webnn)}`,
+		`  WebAssembly: SIMD ${yesNo(device.wasm.simd)}, shared memory ${yesNo(device.wasm.sharedMemory)}`,
+		`  timer resolution: ${orDash(device.timerResolutionMs)} ms (no measurement can be finer)`,
+		`  storage: ${device.storage ? `used ${device.storage.usageMB} MB of a ${device.storage.quotaMB} MB quota` : '-'}`,
+		`  JS heap: ${orDash(device.heapMB)} MB`,
+		`  network: ${device.connection ? JSON.stringify(device.connection) : '-'}`,
+		`  page: ${device.context.protocol}, secure context: ${yesNo(device.context.secureContext)}, isolation (COOP/COEP): ${yesNo(device.context.crossOriginIsolated)}, ` +
 			`Cache API: ${yesNo(device.context.cacheApi)}, IndexedDB: ${yesNo(device.context.indexedDb)}, service worker: ${yesNo(device.context.serviceWorker)}`,
-		`  языки: ${device.languages.join(', ')}, часовой пояс: ${device.timeZone}`,
+		`  languages: ${device.languages.join(', ')}, time zone: ${device.timeZone}`,
 		'',
-		'ПОЛНЫЙ ОТЧЁТ (JSON)',
+		'FULL REPORT (JSON)',
 		JSON.stringify(report, null, 2),
 	].join('\n');
 }

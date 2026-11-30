@@ -17,19 +17,19 @@ import { readJSON, writeJSON } from '../scripts/storage';
 // This diagnostic page is deliberately Russian only (it is read by whoever runs the test), so it
 // does not go through i18n like the product UI.
 const FIELDS: { key: keyof Declared; label: string }[] = [
-	{ key: 'device', label: 'Модель устройства, например iPhone 15 Pro' },
-	{ key: 'os', label: 'Система и версия, например iOS 18.2' },
-	{ key: 'browser', label: 'Браузер и версия, например Safari 18.2' },
-	{ key: 'power', label: 'Режим энергосбережения? Заряжается?' },
-	{ key: 'notes', label: 'Заметки' },
+	{ key: 'device', label: 'Device model, for example iPhone 15 Pro' },
+	{ key: 'os', label: 'System and version, for example iOS 18.2' },
+	{ key: 'browser', label: 'Browser and version, for example Safari 18.2' },
+	{ key: 'power', label: 'Low power mode? Charging?' },
+	{ key: 'notes', label: 'Notes' },
 ];
 const EMPTY: Declared = { device: '', os: '', browser: '', power: '', notes: '' };
-const STAGES = { cold: 'Холодный старт', warm: 'Тёплый старт' } as const;
+const STAGES = { cold: 'Cold start', warm: 'Warm start' } as const;
 const PHASES = {
-	download: 'скачивание',
-	init: 'компиляция',
-	vector: 'первый вектор',
-	latency: 'измерение задержки',
+	download: 'download',
+	init: 'compile',
+	vector: 'first vector',
+	latency: 'latency measurement',
 } as const;
 
 // Only what the person typed is remembered; what the page worked out is recomputed every visit.
@@ -92,10 +92,10 @@ export default function Bench() {
 	const text = report ? formatReport(report) : '';
 	const crashText = crashed
 		? [
-				'Прошлый запуск бенчмарка оборвался',
-				`начат: ${crashed.startedAt}`,
+				'The previous benchmark run was cut off',
+				`started: ${crashed.startedAt}`,
 				`user agent: ${navigator.userAgent}`,
-				...crashed.trail.map(({ ms, step }) => `+${ms} мс ${step}`),
+				...crashed.trail.map(({ ms, step }) => `+${ms} ms ${step}`),
 			].join('\n')
 		: '';
 	const percent =
@@ -105,29 +105,29 @@ export default function Bench() {
 
 	return (
 		<div className='min-h-screen bg-surface text-main p-4 max-w-3xl mx-auto flex flex-col gap-4'>
-			<h1 className='font-mono text-sm uppercase tracking-wide'>Бенчмарк модели</h1>
+			<h1 className='font-mono text-sm uppercase tracking-wide'>Model benchmark</h1>
 			<p className='text-sm text-muted'>
-				Запускает модель в браузере на этом устройстве и пишет подробный текстовый отчёт:
-				время скачивания, компиляции и первого вектора, задержку, совпадают ли векторы с
-				эталонным Chrome (это проверяет сервер), на чём работала модель и всё, что браузер
-				сообщает об устройстве. Ничего никуда не отправляется.
+				Runs the model in the browser on this device and writes a detailed text report: time
+				to download, compile and produce the first vector, latency, whether the vectors
+				match reference Chrome (the server checks this), what the model ran on and
+				everything the browser reports about the device. Nothing is sent anywhere.
 			</p>
 
 			{crashed && (
 				<div className='border border-red-500/60 px-3 py-2 text-xs flex flex-col gap-1'>
-					<p className='font-mono uppercase text-red-500'>Прошлый запуск оборвался</p>
+					<p className='font-mono uppercase text-red-500'>The previous run was cut off</p>
 					<p>
-						Страница перезагрузилась, не дойдя до конца теста. Обычно это значит, что
-						система закрыла вкладку из-за нехватки памяти. Последние шаги:
+						The page reloaded before the test finished. This usually means the system
+						closed the tab because it ran out of memory. Last steps:
 					</p>
 					<ul className='font-mono select-all'>
 						{crashed.trail.slice(-8).map(({ ms, step }, index) => (
 							<li key={index}>
-								+{ms} мс {step}
+								+{ms} ms {step}
 							</li>
 						))}
 					</ul>
-					<p>Запусти бенчмарк снова: эти шаги попадут в отчёт.</p>
+					<p>Run the benchmark again: these steps will go into the report.</p>
 					<div className='flex gap-2'>
 						<Button
 							onClick={() =>
@@ -136,7 +136,7 @@ export default function Bench() {
 									.then(() => setCrashCopied(true))
 							}
 						>
-							{crashCopied ? 'Скопировано' : 'Копировать шаги'}
+							{crashCopied ? 'Copied' : 'Copy steps'}
 						</Button>
 						<Button
 							onClick={() => {
@@ -144,7 +144,7 @@ export default function Bench() {
 								setCrashed(null);
 							}}
 						>
-							Скрыть
+							Hide
 						</Button>
 					</div>
 				</div>
@@ -152,8 +152,7 @@ export default function Bench() {
 
 			<div className='flex flex-col gap-2'>
 				<p className='font-mono text-xs uppercase text-muted'>
-					Об этом устройстве (то, что удалось определить, подставлено само, исправь при
-					ошибке)
+					About this device (what could be detected is filled in; fix it if it is wrong)
 				</p>
 				{FIELDS.map(({ key, label }) => (
 					<TextInput
@@ -167,8 +166,8 @@ export default function Bench() {
 				))}
 				{!declared.device && candidates.length > 0 && (
 					<p className='text-xs text-muted'>
-						Браузер скрывает модель. По размеру экрана подходят:{' '}
-						{candidates.join(' / ')}. Впиши свою.
+						The browser hides the model. By screen size it could be:{' '}
+						{candidates.join(' / ')}. Enter yours.
 					</p>
 				)}
 			</div>
@@ -177,7 +176,7 @@ export default function Bench() {
 				onClick={() => void run()}
 				disabled={isRunning}
 			>
-				{isRunning ? 'Выполняется...' : 'Запустить бенчмарк'}
+				{isRunning ? 'Running...' : 'Run benchmark'}
 			</Button>
 
 			{progress && (
@@ -185,7 +184,7 @@ export default function Bench() {
 					<span>
 						{STAGES[progress.stage]} / {PHASES[progress.phase]}
 						{progress.phase === 'download' && progress.totalMB > 0
-							? `: ${progress.loadedMB} / ${progress.totalMB} МБ`
+							? `: ${progress.loadedMB} / ${progress.totalMB} MB`
 							: ''}
 					</span>
 					<div className='h-2 border border-line'>
@@ -213,11 +212,9 @@ export default function Bench() {
 									.then(() => setCopied(true))
 							}
 						>
-							{copied ? 'Скопировано' : 'Копировать отчёт'}
+							{copied ? 'Copied' : 'Copy report'}
 						</Button>
-						<span className='text-xs text-muted'>
-							Или коснись текста, чтобы выделить его.
-						</span>
+						<span className='text-xs text-muted'>Or tap the text to select it.</span>
 					</div>
 					<pre className='border border-line p-2 text-[11px] leading-snug whitespace-pre-wrap break-all select-all'>
 						{text}
