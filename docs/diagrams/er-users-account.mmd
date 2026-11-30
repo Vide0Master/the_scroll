@@ -1,0 +1,83 @@
+erDiagram
+    User {
+        String userID PK
+        String userName UK
+        String visibleName
+        String email UK
+        String password
+        String avatarUrl
+        String bannerUrl
+        String bannerGradientFrom
+        String bannerGradientTo
+        Enum[] roles
+        DateTime bannedAt
+        String banReason
+        String bannedByID
+        DateTime createdAt
+        Boolean isSystem
+        DateTime userNameChangedAt
+        DateTime emailChangedAt
+        Block[] blocking
+        Block[] blockedBy
+        Mute[] muting
+        Conversation[] conversationsA
+        Conversation[] conversationsB
+        Message[] messagesSent
+        MessageReport[] messageReports
+        Mute[] mutedBy
+        Follow[] following
+        Follow[] followers
+        Notification[] notifications
+        Notification[] caused
+    }
+    Session {
+        String sessionID PK
+        String userID FK
+        Boolean infinite
+        DateTime createdAt
+        DateTime expiresAt
+    }
+    EmailChange {
+        String id PK
+        String userID FK,UK
+        String newEmail
+        String tokenHash UK
+        DateTime expiresAt
+        DateTime createdAt
+    }
+    PasswordReset {
+        String id PK
+        String userID FK
+        String tokenHash UK
+        DateTime expiresAt
+        DateTime createdAt
+    }
+    PendingRegistration {
+        String id PK
+        String email UK
+        String userName UK
+        String passwordHash
+        String tokenHash UK
+        Enum mailStatus
+        String mailError
+        DateTime lastSentAt
+        Int sendCount
+        DateTime expiresAt
+        DateTime createdAt
+    }
+    UserSettings {
+        String userID PK,FK
+        String themeId
+        Json customThemes
+        DateTime updatedAt
+    }
+    BlockedEmail {
+        String email PK
+        String reason
+        String blockedByID
+        DateTime blockedAt
+    }
+    User ||--o{ Session : "має сесії"
+    User ||--o| EmailChange : "змінює пошту"
+    User ||--o{ PasswordReset : "скидає пароль"
+    User ||--o| UserSettings : "має налаштування"

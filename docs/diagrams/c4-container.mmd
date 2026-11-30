@@ -1,0 +1,39 @@
+flowchart LR
+    classDef container fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef client fill:#2e8b57,stroke:#1f6b41,color:#ffffff
+    classDef store fill:#5b6f8a,stroke:#3f4f66,color:#ffffff
+    classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+
+    spa["<b>Веб-застосунок</b><br/>[React, Vite]<br/>Модель у Web Worker,<br/>профіль в IndexedDB"]:::client
+    gw["<b>Шлюз</b><br/>[nginx]"]:::container
+
+    subgraph services ["Сервіси, по 3 репліки"]
+        direction TB
+        usr["<b>user-service</b>"]:::container
+        post["<b>post-service</b>"]:::container
+        vec["<b>vector-service</b>"]:::container
+        media["<b>media-service</b>"]:::container
+        rt["<b>realtime-service</b>"]:::container
+        mail["<b>mail-worker</b>"]:::container
+        jobs["<b>jobs-worker</b>"]:::container
+    end
+
+    subgraph data ["Сховища"]
+        direction TB
+        pg[("<b>PostgreSQL</b>")]:::store
+        redis[("<b>Redis</b>")]:::store
+        qd[("<b>Qdrant</b>")]:::store
+        fs[("<b>Файли</b>")]:::store
+    end
+
+    smtp["<b>SMTP</b>"]:::external
+
+    spa -- "HTTPS" --> gw
+    gw -- "REST, SSE" --> services
+    post -- "REST" --> vec
+    post -- "REST" --> media
+    services -- "SQL" --> pg
+    services -- "події" --> redis
+    vec -- "REST" --> qd
+    media --> fs
+    mail -- "SMTP" --> smtp

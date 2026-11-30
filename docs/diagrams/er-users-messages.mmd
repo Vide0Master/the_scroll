@@ -1,0 +1,65 @@
+erDiagram
+    User {
+        String userID PK
+        String userName UK
+        String visibleName
+        String email UK
+        String password
+        String avatarUrl
+        String bannerUrl
+        String bannerGradientFrom
+        String bannerGradientTo
+        Enum[] roles
+        DateTime bannedAt
+        String banReason
+        String bannedByID
+        DateTime createdAt
+        Boolean isSystem
+        DateTime userNameChangedAt
+        DateTime emailChangedAt
+        Session[] sessions
+        PasswordReset[] passwordResets
+        EmailChange emailChange
+        Block[] blocking
+        Block[] blockedBy
+        Mute[] muting
+        Mute[] mutedBy
+        Follow[] following
+        Follow[] followers
+        Notification[] notifications
+        Notification[] caused
+        UserSettings settings
+    }
+    Conversation {
+        String id PK
+        String userAID FK
+        String userBID FK
+        DateTime createdAt
+        DateTime lastMessageAt
+    }
+    Message {
+        String id PK
+        String conversationID FK
+        String senderID FK
+        String content
+        DateTime createdAt
+        DateTime deliveredAt
+        DateTime readAt
+        DateTime editedAt
+        Enum kind
+    }
+    MessageReport {
+        String id PK
+        String messageID
+        String reporterID FK
+        String reportedUserID
+        String content
+        String context
+        String reason
+        DateTime createdAt
+    }
+    User ||--o{ Conversation : "учасник А"
+    User ||--o{ Conversation : "учасник Б"
+    Conversation ||--o{ Message : "містить"
+    User ||--o{ Message : "надсилає"
+    User ||--o{ MessageReport : "скаржиться"

@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as Веб-застосунок<br/>(модель у Worker)
+    participant P as post-service
+    participant M as media-service
+    participant V as vector-service
+    participant Q as Qdrant
+
+    U->>S: Вводить текст допису
+    Note over S: Вектор обчислюється на пристрої,<br/>за 4 с без результату допис іде без вектора
+    S->>P: POST /api/posts
+    Note over P: Перевірка сесії в user-service,<br/>форми даних і ліміту 30 векторів на годину
+    P->>M: Облік файлів допису
+    M-->>P: Прийнято
+    Note over P: Збереження допису, хештегів, згадок
+    P->>V: PUT /internal/vectors/{postID}
+    Note over V: Рішення про цілісність вектора
+    V->>Q: Запис вказівника
+    V-->>P: Вердикт і ознака порушення
+    P-->>S: Допис збережено
+    S-->>U: Допис у стрічці
+    Note over P,V: Допис не втрачається, навіть якщо вектор не прийнято

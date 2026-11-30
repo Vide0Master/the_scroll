@@ -1,0 +1,17 @@
+erDiagram
+    MediaFile {
+        String fileID PK
+        String storedName UK
+        String ownerID
+        String mimeType
+        Int size
+        Boolean isLegacy
+        DateTime createdAt
+        DateTime unusedSince
+    }
+    MediaUsage {
+        String fileID PK,FK
+        String kind PK
+        String refID PK
+    }
+    MediaFile ||--o{ MediaUsage : "використовується"

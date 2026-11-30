@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    participant P as post-service
+    participant V as vector-service
+    participant R as Redis
+    participant W as Перевірник (WASM)
+    participant Q as Qdrant
+    participant A as user-service
+
+    P->>V: PUT /internal/vectors/{postID}
+    V->>R: Репутація автора
+    R-->>V: Репутація, ознака повтору
+    alt вибірка пропустила допис
+        V->>Q: Запис вказівника
+        V-->>P: unaudited, у індекс
+    else перевірка потрібна
+        V->>W: Перерахунок вектора з тексту
+        W-->>V: Контрольний вектор
+        Note over V: Косинус, поріг 0,9999
+        V->>R: Оновлення репутації та лічильників
+        alt косинус не менший за поріг
+            V->>Q: Запис вказівника
+            V-->>P: verified
+        else підроблений вектор
+            V-->>P: rejected, ознака порушення
+            Note over P: Запис порушення, штраф:<br/>7 діб, 30 діб, назавжди
+            P->>A: Повідомлення автору
+        end
+    end
+    Note over V,W: Контрольний вектор не зберігається<br/>і нікуди не передається

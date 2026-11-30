@@ -1,0 +1,13 @@
+flowchart LR
+    classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+    classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+
+    user["<b>Користувач</b><br/>[Особа]<br/>Публікує дописи,<br/>читає стрічку"]:::person
+    mod["<b>Модератор, адміністратор</b><br/>[Особа]<br/>Скарги, порушення,<br/>облікові записи"]:::person
+    scroll["<b>The Scroll</b><br/>[Програмна система]<br/>Соціальна мережа з обробкою<br/>контенту на пристрої"]:::system
+    smtp["<b>Поштовий сервер</b><br/>[Зовнішня система]<br/>SMTP"]:::external
+
+    user -- "HTTPS" --> scroll
+    mod -- "HTTPS" --> scroll
+    scroll -- "SMTP" --> smtp

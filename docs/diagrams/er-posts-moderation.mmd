@@ -1,0 +1,55 @@
+erDiagram
+    Post {
+        String postID PK
+        String authorID
+        String content
+        String[] media
+        String[] mediaAlts
+        String parentPostID FK
+        DateTime deletedAt
+        Json topics
+        String removedByID
+        String removalReason
+        PostTag[] tags
+        PostMention[] mentions
+        PostLike[] likes
+        PostView[] views
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    Report {
+        String id PK
+        String postID FK
+        String reporterID
+        Enum reason
+        String note
+        Enum status
+        String resolvedByID
+        DateTime resolvedAt
+        DateTime createdAt
+    }
+    Bookmark {
+        String postID PK,FK
+        String userID PK
+        DateTime createdAt
+    }
+    Repost {
+        String postID PK,FK
+        String userID PK
+        DateTime createdAt
+    }
+    VectorViolation {
+        String id PK
+        String authorID
+        String postID
+        Enum source
+        Float cosine
+        String moderatorID
+        DateTime createdAt
+        DateTime cancelledAt
+        String cancelledByID
+    }
+    Post |o--o{ Post : "відповідь на"
+    Post ||--o{ Report : "має скарги"
+    Post ||--o{ Bookmark : "збережено"
+    Post ||--o{ Repost : "поширено"

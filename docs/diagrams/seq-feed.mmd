@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant S as Веб-застосунок
+    participant D as IndexedDB
+    participant V as vector-service
+    participant Q as Qdrant
+    participant P as post-service
+
+    U->>S: Відкриває стрічку «Для вас»
+    S->>D: Читає профіль інтересів
+    D-->>S: Вектори інтересів
+    Note over S: План запитів: до 3 активних інтересів<br/>і одна здогадка
+    loop для кожного запиту плану
+        S->>V: POST /api/vectors/search
+        V->>Q: Найближчі вектори
+        Q-->>V: Вказівники та оцінки
+        V-->>S: Кандидати: postID і оцінка
+    end
+    S->>P: POST /api/posts/batch
+    P-->>S: Дописи в заданому порядку
+    Note over S: Ранжування: 0,6 схожість, 0,3 свіжість,<br/>0,1 популярність, 30% найновіших дописів
+    S-->>U: Стрічка
+    Note over S,D: Профіль лишається на пристрої,<br/>серверу йде лише вектор запиту

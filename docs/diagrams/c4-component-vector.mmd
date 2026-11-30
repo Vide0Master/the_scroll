@@ -1,0 +1,35 @@
+flowchart TB
+    classDef component fill:#438dd5,stroke:#2e6295,color:#ffffff
+    classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+    classDef store fill:#5b6f8a,stroke:#3f4f66,color:#ffffff
+
+    post["<b>post-service</b><br/>[Контейнер]"]:::ext
+    spa["<b>Веб-застосунок</b><br/>[Контейнер]"]:::ext
+
+    subgraph vs ["Контейнер vector-service"]
+        pub["<b>Публічні маршрути</b><br/>vectors.routes<br/>Пошук за вектором,<br/>ліміт 60 запитів на хвилину"]:::component
+        int["<b>Внутрішні маршрути</b><br/>internal.routes<br/>Запис, перевірка, аудит,<br/>видалення, метрики"]:::component
+        val["<b>Перевірка форми вектора</b><br/>vector.ts<br/>Модель, розмірність,<br/>одинична довжина"]:::component
+        integ["<b>Рішення про цілісність</b><br/>integrity.ts<br/>Чиста функція вердикту"]:::component
+        rep["<b>Репутація акаунтів</b><br/>reputation.ts, reputationStore.ts<br/>Частка перевірюваних дописів"]:::component
+        pool["<b>Пул перевірників</b><br/>verifierPool.ts, verifierWorker.ts<br/>Перерахунок вектора з тексту,<br/>WASM у потоці Worker"]:::component
+        idx["<b>Клієнт Qdrant</b><br/>qdrant.ts<br/>Колекція на кожну модель"]:::component
+        stats["<b>Лічильники вердиктів</b><br/>stats.ts"]:::component
+    end
+
+    redis[("<b>Redis</b>")]:::store
+    qd[("<b>Qdrant</b>")]:::store
+
+    spa -- "POST /vectors/search" --> pub
+    post -- "PUT /internal/vectors/{postID}" --> int
+    pub --> val
+    int --> val
+    int --> integ
+    integ --> rep
+    integ --> pool
+    integ --> stats
+    rep --> redis
+    stats --> redis
+    pub --> idx
+    int --> idx
+    idx --> qd

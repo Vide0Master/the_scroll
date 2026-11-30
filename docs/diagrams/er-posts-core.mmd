@@ -1,0 +1,42 @@
+erDiagram
+    Post {
+        String postID PK
+        String authorID
+        String content
+        String[] media
+        String[] mediaAlts
+        String parentPostID FK
+        DateTime deletedAt
+        Json topics
+        String removedByID
+        String removalReason
+        Bookmark[] bookmarks
+        Repost[] reposts
+        Report[] reports
+        DateTime createdAt
+        DateTime updatedAt
+    }
+    PostTag {
+        String postID PK,FK
+        String tag PK
+    }
+    PostMention {
+        String postID PK,FK
+        String userID PK
+        String userName
+    }
+    PostLike {
+        String postID PK,FK
+        String userID PK
+        DateTime createdAt
+    }
+    PostView {
+        String postID PK,FK
+        String userID PK
+        DateTime createdAt
+    }
+    Post |o--o{ Post : "відповідь на"
+    Post ||--o{ PostTag : "має хештеги"
+    Post ||--o{ PostMention : "згадує"
+    Post ||--o{ PostLike : "вподобано"
+    Post ||--o{ PostView : "переглянуто"

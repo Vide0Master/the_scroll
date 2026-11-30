@@ -1,0 +1,60 @@
+erDiagram
+    User {
+        String userID PK
+        String userName UK
+        String visibleName
+        String email UK
+        String password
+        String avatarUrl
+        String bannerUrl
+        String bannerGradientFrom
+        String bannerGradientTo
+        Enum[] roles
+        DateTime bannedAt
+        String banReason
+        String bannedByID
+        DateTime createdAt
+        Boolean isSystem
+        DateTime userNameChangedAt
+        DateTime emailChangedAt
+        Session[] sessions
+        PasswordReset[] passwordResets
+        EmailChange emailChange
+        Conversation[] conversationsA
+        Conversation[] conversationsB
+        Message[] messagesSent
+        MessageReport[] messageReports
+        UserSettings settings
+    }
+    Follow {
+        String followerID PK,FK
+        String followeeID PK,FK
+        DateTime createdAt
+    }
+    Notification {
+        String id PK
+        String recipientID FK
+        String actorID FK
+        Enum type
+        String postID
+        DateTime createdAt
+        DateTime readAt
+    }
+    Block {
+        String blockerID PK,FK
+        String blockedID PK,FK
+        DateTime createdAt
+    }
+    Mute {
+        String muterID PK,FK
+        String mutedID PK,FK
+        DateTime createdAt
+    }
+    User ||--o{ Follow : "стежить"
+    User ||--o{ Follow : "має підписників"
+    User ||--o{ Notification : "отримує"
+    User ||--o{ Notification : "викликає"
+    User ||--o{ Block : "блокує"
+    User ||--o{ Block : "заблокований"
+    User ||--o{ Mute : "ігнорує"
+    User ||--o{ Mute : "ігнорований"
