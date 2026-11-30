@@ -120,6 +120,9 @@ export default defineConfig({
 	fullyParallel: false,
 	forbidOnly: Boolean(process.env.CI),
 	// The dev server compiles on first use and the feed may load the model: a cold page needs more than the defaults (30 s / 5 s).
+	// One retry: on a busy host Chrome now and then aborts a page's requests with ERR_NETWORK_CHANGED
+	// (docker bridges coming and going), which leaves a blank page no assertion can wait out.
+	retries: 1,
 	timeout: 60_000,
 	expect: { timeout: 15_000 },
 	use: {
