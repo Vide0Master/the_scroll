@@ -119,6 +119,9 @@ export default defineConfig({
 	workers: 1,
 	fullyParallel: false,
 	forbidOnly: Boolean(process.env.CI),
+	// The dev server compiles on first use and the feed may load the model: a cold page needs more than the defaults (30 s / 5 s).
+	timeout: 60_000,
+	expect: { timeout: 15_000 },
 	use: {
 		baseURL,
 		trace: 'retain-on-failure',

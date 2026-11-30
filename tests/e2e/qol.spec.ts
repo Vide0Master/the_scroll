@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { API_URL } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { signIn } from '../support/session';
@@ -128,22 +129,29 @@ test.describe('quality of life', () => {
 			playwright,
 			otherAccount,
 		}) => {
+			// Unique: a leftover or parallel run of this test must not match a card twice.
+			const content = `fresh from someone else ${randomUUID().slice(0, 8)}`;
 			await userPage.goto('/');
 			await expect(userPage.locator('article').first()).toBeVisible();
 
 			const other = await signIn(playwright, otherAccount);
-			await other.post(`${API_URL}/posts`, { data: { content: 'fresh from someone else' } });
+			await other.post(`${API_URL}/posts`, { data: { content } });
 			await other.dispose();
 
-			// The poll runs every minute and when the tab becomes visible again; do the latter.
-			await userPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-			const banner = userPage.getByRole('button', { name: /Show new posts: 1/ });
-			await expect(banner).toBeVisible();
+			// The poll runs every minute and when the tab becomes visible again; do the latter. The first page
+			// may be replaced by the personalised one right after it shows, which restarts the listener, so
+			// the event is repeated until the banner is there.
+			// Other specs post in parallel, so the count may be higher than one.
+			const banner = userPage.getByRole('button', { name: /Show new posts: \d+/ });
+			await expect(async () => {
+				await userPage.evaluate(() =>
+					document.dispatchEvent(new Event('visibilitychange')),
+				);
+				await expect(banner).toBeVisible({ timeout: 2000 });
+			}).toPass({ timeout: 20_000 });
 
 			await banner.click();
-			await expect(
-				userPage.locator('article', { hasText: 'fresh from someone else' }),
-			).toBeVisible();
+			await expect(userPage.locator('article', { hasText: content })).toBeVisible();
 			await expect(banner).toHaveCount(0);
 		});
 
