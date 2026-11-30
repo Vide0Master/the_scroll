@@ -63,7 +63,8 @@ export const s = {
 	): Schema => ({
 		type: 'object',
 		properties,
-		required,
+		// An empty `required` list is invalid in OpenAPI 3.0.
+		...(required.length > 0 && { required }),
 		description,
 	}),
 	/** A shared type of `packages/types`, named in the description instead of repeated. */

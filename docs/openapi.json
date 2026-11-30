@@ -30,8 +30,7 @@
 									"username": {
 										"type": "string"
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
@@ -1071,8 +1070,7 @@
 										"type": "string",
 										"description": "Only this uploader’s files."
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
@@ -1102,7 +1100,6 @@
 										"result": {
 											"type": "object",
 											"properties": {},
-											"required": [],
 											"description": "Counts of what was (or would be) removed."
 										}
 									}
@@ -2525,8 +2522,7 @@
 										"messages": {
 											"type": "integer"
 										}
-									},
-									"required": []
+									}
 								}
 							}
 						}
@@ -3201,7 +3197,6 @@
 										"verdicts": {
 											"type": "object",
 											"properties": {},
-											"required": [],
 											"description": "Verdict name to count."
 										}
 									}
@@ -3801,8 +3796,7 @@
 										"type": "string",
 										"description": "Up to 500 characters."
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
@@ -4764,8 +4758,7 @@
 											"type": "string"
 										}
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
@@ -6248,8 +6241,7 @@
 									"reason": {
 										"type": "string"
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
@@ -8409,8 +8401,7 @@
 													"count": {
 														"type": "integer"
 													}
-												},
-												"required": []
+												}
 											}
 										}
 									}
@@ -8493,8 +8484,7 @@
 													"score": {
 														"type": "number"
 													}
-												},
-												"required": []
+												}
 											}
 										},
 										"users": {
@@ -10348,8 +10338,7 @@
 										"type": "string",
 										"description": "Up to 300 characters."
 									}
-								},
-								"required": []
+								}
 							}
 						}
 					}
