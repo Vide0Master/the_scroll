@@ -80,6 +80,7 @@ services:
       retries: 10
 
   qdrant:
+    mem_limit: 640m
     image: qdrant/qdrant:v1.12.4
     restart: unless-stopped
     volumes:
@@ -106,6 +107,8 @@ services:
         npm run db:migrate:prod -w @the-scroll/media-service
 
   user-service:
+    # A leak restarts one replica instead of starving the host; peaks measured under load are about 60-70% of this.
+    mem_limit: 640m
     <<: *service
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3021/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -121,6 +124,7 @@ services:
     environment: *env
 
   post-service:
+    mem_limit: 768m
     <<: *service
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3022/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -136,6 +140,7 @@ services:
     environment: *env
 
   media-service:
+    mem_limit: 320m
     <<: *service
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3023/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -156,6 +161,7 @@ services:
       - media_uploads:/app/services/media-service/uploads
 
   vector-service:
+    mem_limit: 768m
     <<: *service
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3024/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -209,6 +215,7 @@ services:
         condition: service_healthy
 
   realtime-service:
+    mem_limit: 256m
     <<: *service
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3025/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -243,6 +250,7 @@ services:
       dockerfile: docker/web.Dockerfile
 
   gateway:
+    mem_limit: 64m
     restart: unless-stopped
     depends_on:
       user-service:
