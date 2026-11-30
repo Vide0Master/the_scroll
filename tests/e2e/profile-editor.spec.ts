@@ -44,6 +44,7 @@ test.describe('settings menu', () => {
 			'My profile',
 			'Theme',
 			'Notifications',
+			'Interests',
 			'Blocked and muted',
 			'Account',
 		]);

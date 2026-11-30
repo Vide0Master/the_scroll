@@ -34,6 +34,7 @@ import Notifications from './layouts/main/notifications/Notifications';
 import NotificationSettings from './layouts/main/settings/NotificationSettings';
 import AccountSettings from './layouts/main/settings/AccountSettings';
 import BlockedSettings from './layouts/main/settings/BlockedSettings';
+import InterestsSettings from './layouts/main/settings/InterestsSettings';
 import Search from './layouts/main/search/Search';
 import Bench from './layouts/Bench';
 
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
 					{ path: 'notifications', element: <NotificationSettings /> },
 					{ path: 'account', element: <AccountSettings /> },
 					{ path: 'blocked', element: <BlockedSettings /> },
+					{ path: 'interests', element: <InterestsSettings /> },
 				],
 			},
 			{ path: '/u/:userName', element: <Profile /> },

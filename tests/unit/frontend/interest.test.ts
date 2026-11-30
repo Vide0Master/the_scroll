@@ -11,7 +11,9 @@ import {
 	MAX_SEEN,
 	MIN_STRENGTH,
 	applySignal,
+	describeInterests,
 	matchInterests,
+	renameInterest,
 	queryPlan,
 	toProfile,
 	ACTIVE_AT,
@@ -19,6 +21,10 @@ import {
 	type InterestProfile,
 	type PostSource,
 } from '../../../services/frontend-service/src/scripts/interest/profile';
+import {
+	NAME_COSINE,
+	guessTopics,
+} from '../../../services/frontend-service/src/scripts/interest/naming';
 import {
 	CHRONOLOGICAL_SHARE,
 	mixPage,
@@ -426,5 +432,51 @@ test.describe('matching a post to the interests', () => {
 	test('a profile of another model, or none, matches nothing', () => {
 		expect(matchInterests(profile(), axis(10), 'other-model', T0)).toEqual([]);
 		expect(matchInterests(null, axis(10), MODEL_ID, T0)).toEqual([]);
+	});
+});
+
+test.describe('naming interests', () => {
+	const source = (postID: string, tags: string[]): PostSource => ({
+		postID,
+		authorID: `author-${postID}`,
+		isOwn: false,
+		tags,
+	});
+
+	test('hashtags of the posts that fed an interest are counted on it, most used first', () => {
+		let profile: InterestProfile | null = null;
+
+		for (const [id, tags] of [
+			['a', ['cats']],
+			['b', ['cats', 'kittens']],
+			['c', ['cats']],
+		] as const) {
+			profile = applySignal(profile, 'like', axis(0), MODEL_ID, T0, source(id, [...tags]));
+		}
+
+		expect(profile?.interests[0].tags).toEqual({ cats: 3, kittens: 1 });
+		expect(describeInterests(profile, MODEL_ID, T0)[0].tags).toEqual(['cats', 'kittens']);
+	});
+
+	test('a name given by the person survives more signals and an empty name takes it back', () => {
+		let profile = applySignal(null, 'like', axis(0), MODEL_ID, T0, source('a', []));
+		profile = renameInterest(profile, 0, '  My cats  ');
+		expect(profile.interests[0].name).toBe('My cats');
+
+		profile = applySignal(profile, 'like', axis(0), MODEL_ID, T0 + 1, source('b', []));
+		expect(describeInterests(profile, MODEL_ID, T0 + 1)[0].name).toBe('My cats');
+
+		expect(renameInterest(profile, 0, ' ').interests[0].name).toBeUndefined();
+	});
+
+	test('an interest is named after the nearest topics, and stays unnamed when none is near', () => {
+		const topics = [
+			{ id: 'cars' as const, vector: axis(0) },
+			{ id: 'pets' as const, vector: axis(1) },
+		];
+
+		expect(guessTopics(axis(1), topics)).toEqual(['pets']);
+		expect(guessTopics(axis(5), topics)).toEqual([]);
+		expect(NAME_COSINE).toBeGreaterThan(0);
 	});
 });

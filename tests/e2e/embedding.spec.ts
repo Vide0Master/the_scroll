@@ -168,6 +168,52 @@ test.describe('embedding a post on the device', () => {
 		}
 	});
 
+	test('the interests page lists what the profile learned and keeps a name the person gives', async ({
+		userPage,
+		account,
+	}) => {
+		await userPage.goto('/');
+		await userPage.evaluate(
+			([userID, interest, modelID]) =>
+				new Promise<void>((resolve) => {
+					const open = indexedDB.open('scroll-interest', 1);
+					open.onupgradeneeded = () => open.result.createObjectStore('profiles');
+					open.onsuccess = () => {
+						const put = open.result
+							.transaction('profiles', 'readwrite')
+							.objectStore('profiles')
+							.put(
+								{
+									modelID,
+									interests: [
+										{
+											vector: interest,
+											updatedAt: Date.now(),
+											tags: { cats: 3 },
+										},
+									],
+									updatedAt: Date.now(),
+								},
+								userID,
+							);
+						put.onsuccess = () => resolve();
+					};
+				}),
+			[account.userID, unit(360).map((x) => x * 4), MODEL] as const,
+		);
+
+		await userPage.goto('/settings/interests');
+		const entry = userPage.getByTestId('interest');
+		await expect(entry).toHaveCount(1);
+		await expect(entry).toContainText('#cats');
+		await expect(entry.getByRole('img')).toBeVisible();
+
+		await entry.getByLabel('Your name for this interest').fill('My cats');
+		await entry.getByRole('button', { name: 'Save' }).click();
+		await userPage.reload();
+		await expect(userPage.getByTestId('interest')).toContainText('My cats');
+	});
+
 	test('a post without text is sent without an embedding', async ({ userPage }) => {
 		await userPage.goto('/');
 		await userPage.evaluate(() =>

@@ -42,7 +42,14 @@ export const HUNCH_SHARE = 0.1;
 export interface Interest {
 	vector: number[];
 	updatedAt: number;
+	/** The person's own name for it; wins over the guessed one. */
+	name?: string;
+	/** Hashtags of the posts that fed it, with counts: a hint for what the vector is about. */
+	tags?: Record<string, number>;
 }
+
+/** Most hashtags kept per interest. */
+export const MAX_TAGS = 12;
 
 /**
  * Taste as a few vectors, one per theme the person keeps coming back to, so "cats" and "cars"
@@ -65,6 +72,8 @@ export interface PostSource {
 	authorID: string;
 	/** Their own post: it says something about them, so it is not limited. */
 	isOwn: boolean;
+	/** Hashtags of the post, for naming the interest. */
+	tags?: string[];
 }
 
 /** Most `seen` entries kept (the oldest go first). */
@@ -191,10 +200,60 @@ export function applySignal(
 
 	return {
 		modelID,
-		interests: addToInterests(current?.interests ?? [], postVector, weight, now, joinCosine),
+		interests: addToInterests(
+			current?.interests ?? [],
+			postVector,
+			weight,
+			now,
+			joinCosine,
+			source?.tags,
+		),
 		updatedAt: now,
 		seen,
 		byAuthor,
+	};
+}
+
+const trimTags = (tags: Record<string, number>) =>
+	Object.fromEntries(
+		Object.entries(tags)
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, MAX_TAGS),
+	);
+
+function addTags(current: Record<string, number> | undefined, added: string[]) {
+	const next = { ...current };
+
+	for (const tag of added) {
+		next[tag] = (next[tag] ?? 0) + 1;
+	}
+
+	return trimTags(next);
+}
+
+/** The profile with interest number `index` renamed; an empty name goes back to the guessed one. */
+export function renameInterest(
+	profile: InterestProfile,
+	index: number,
+	name: string,
+): InterestProfile {
+	const trimmed = name.trim().slice(0, 40);
+
+	return {
+		...profile,
+		interests: profile.interests.map((interest, n) => {
+			if (n !== index) {
+				return interest;
+			}
+
+			const renamed: Interest = { ...interest, name: trimmed };
+
+			if (!trimmed) {
+				delete renamed.name;
+			}
+
+			return renamed;
+		}),
 	};
 }
 
@@ -210,21 +269,29 @@ function addToInterests(
 	weight: number,
 	now: number,
 	joinCosine: number,
+	tags: string[] = [],
 ): Interest[] {
 	const live = interests
-		.map((i) => ({ vector: faded(i, now), updatedAt: now }))
+		.map((i) => ({ ...i, vector: faded(i, now), updatedAt: now }))
 		.filter((i) => norm(i.vector) > 1e-9);
 	const closest = live
 		.map((interest, index) => ({ index, similarity: cosine(interest.vector, postVector) }))
 		.sort((a, b) => b.similarity - a.similarity)[0];
 
 	if (closest && closest.similarity >= joinCosine) {
+		const joined = live[closest.index];
 		live[closest.index] = {
-			vector: live[closest.index].vector.map((x, i) => x + weight * postVector[i]),
+			...joined,
+			vector: joined.vector.map((x, i) => x + weight * postVector[i]),
 			updatedAt: now,
+			...(weight > 0 && { tags: addTags(joined.tags, tags) }),
 		};
 	} else if (weight > 0) {
-		live.push({ vector: postVector.map((x) => weight * x), updatedAt: now });
+		live.push({
+			vector: postVector.map((x) => weight * x),
+			updatedAt: now,
+			...(tags.length > 0 && { tags: addTags(undefined, tags) }),
+		});
 	}
 
 	const kept = live.filter((i) => norm(i.vector) > 1e-9);
@@ -246,9 +313,17 @@ function addToInterests(
 
 		if (pair) {
 			const [a, b] = pair;
+			const combined = { ...kept[b].tags };
+
+			for (const [tag, count] of Object.entries(kept[a].tags ?? {})) {
+				combined[tag] = (combined[tag] ?? 0) + count;
+			}
+
 			kept[a] = {
+				...kept[a],
 				vector: kept[a].vector.map((x, i) => x + kept[b].vector[i]),
 				updatedAt: now,
+				...(Object.keys(combined).length > 0 && { tags: trimTags(combined) }),
 			};
 			kept.splice(b, 1);
 		} else {
@@ -370,4 +445,52 @@ export function matchInterests(
 		.sort((a, b) => b.strength - a.strength)
 		.map((match, n) => ({ ...match, rank: n + 1 }))
 		.sort((a, b) => b.cosine - a.cosine);
+}
+
+/** One interest as the person sees it in the list. */
+export interface InterestView {
+	/** Its place in `profile.interests`, for renaming. */
+	index: number;
+	/** The faded vector: its length is the strength, its direction what the interest is about. */
+	vector: number[];
+	strength: number;
+	state: 'active' | 'hunch' | 'weak';
+	name?: string;
+	/** Most used hashtags, most used first. */
+	tags: string[];
+}
+
+/** The interests of a profile, strongest first, for showing. Empty for a profile of another model. */
+export function describeInterests(
+	profile: InterestProfile | null,
+	modelID: string,
+	now: number,
+): InterestView[] {
+	if (!profile || profile.modelID !== modelID) {
+		return [];
+	}
+
+	return profile.interests
+		.map((interest, index) => {
+			const vector = faded(interest, now);
+			const strength = norm(vector);
+
+			return {
+				index,
+				vector,
+				strength,
+				state:
+					strength >= ACTIVE_AT
+						? ('active' as const)
+						: strength >= HUNCH_AT
+							? ('hunch' as const)
+							: ('weak' as const),
+				name: interest.name,
+				tags: Object.entries(interest.tags ?? {})
+					.sort((a, b) => b[1] - a[1])
+					.slice(0, 3)
+					.map(([tag]) => tag),
+			};
+		})
+		.sort((a, b) => b.strength - a.strength);
 }

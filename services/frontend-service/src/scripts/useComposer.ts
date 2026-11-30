@@ -5,6 +5,7 @@ import {
 	MEDIA_MAX_FILE_SIZE_BYTES,
 	POST_CONTENT_MAX_LENGTH,
 	POST_MEDIA_MAX_FILES,
+	extractHashtags,
 	type FeedPost,
 } from '@the-scroll/types';
 import type { PendingUpload } from '../components/MediaAttachments';
@@ -237,6 +238,7 @@ export function useComposer({
 								postID: response.post.postID,
 								authorID: user.userID,
 								isOwn: true,
+								tags: extractHashtags(content),
 							},
 						});
 					}

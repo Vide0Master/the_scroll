@@ -1,3 +1,4 @@
+import { extractHashtags } from '@the-scroll/types';
 import { embedPost } from '../embedding/client';
 import { applySignal, type PostSource, type Signal } from './profile';
 import { loadProfile, saveProfile } from './store';
@@ -27,7 +28,18 @@ export function trackInteraction(
 			const profile = await loadProfile(userID);
 			await saveProfile(
 				userID,
-				applySignal(profile, signal, embedding.vector, embedding.modelID, now, post.source),
+				applySignal(
+					profile,
+					signal,
+					embedding.vector,
+					embedding.modelID,
+					now,
+					post.source && {
+						...post.source,
+						tags:
+							post.source.tags ?? ('text' in post ? extractHashtags(post.text) : []),
+					},
+				),
 			);
 		} catch {
 			/* see above */
