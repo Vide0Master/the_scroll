@@ -20,7 +20,8 @@ test.describe('quality of life', () => {
 			await composer(userPage).press('Control+Enter');
 
 			const toast = userPage.getByRole('status').filter({ hasText: 'Posted' });
-			await expect(toast).toBeVisible();
+			// A cold browser model needs a few seconds for the vector before the post is sent.
+			await expect(toast).toBeVisible({ timeout: 20_000 });
 			await expect(
 				userPage.locator('article', { hasText: 'sent with the keyboard' }).first(),
 			).toBeVisible();

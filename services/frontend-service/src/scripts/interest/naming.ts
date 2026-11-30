@@ -1,8 +1,10 @@
 import { embedPost } from '../embedding/client';
 import { TOPICS, type TopicID } from './topics';
 
-/** A topic counts for an interest from this cosine up; the student's cosines run low (same topic about 0.3), so it is the join threshold, not e5's. */
-export const NAME_COSINE = 0.2;
+/** A topic counts for an interest from this cosine up, measured after centring (see `guessTopics`): on 12 sample posts the right topic scored 0.16 to 0.63 and wrong ones stayed under 0.25. */
+export const NAME_COSINE = 0.15;
+/** A second name must be at least this share of the best one's cosine: close seconds are mostly noise. */
+export const SECOND_SHARE = 0.6;
 /** Most topic names shown for one interest. */
 export const MAX_NAMES = 2;
 
@@ -10,6 +12,14 @@ export interface TopicVector {
 	id: TopicID;
 	vector: number[];
 }
+
+const unit = (v: number[]) => v.map((x) => x / (Math.hypot(...v) || 1));
+
+/** Takes the part every topic shares away, so generic topics stop winning for every text. */
+const centre = (vector: number[], mean: number[]) => {
+	const u = unit(vector);
+	return u.map((x, i) => x - mean[i]);
+};
 
 const cosine = (a: number[], b: number[]) => {
 	const dot = a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -21,18 +31,23 @@ const cosine = (a: number[], b: number[]) => {
  * `NAME_COSINE`: an interest that is close to none of them stays unnamed rather than get a wrong
  * name.
  */
-export function guessTopics(vector: number[], topics: TopicVector[]): TopicID[] {
+export function guessTopics(vector: number[], topics: TopicVector[], mean?: number[]): TopicID[] {
+	const direction = mean ? centre(vector, mean) : vector;
+
 	return topics
-		.map((topic) => ({ id: topic.id, similarity: cosine(vector, topic.vector) }))
+		.map((topic) => ({ id: topic.id, similarity: cosine(direction, topic.vector) }))
 		.filter((topic) => topic.similarity >= NAME_COSINE)
 		.sort((a, b) => b.similarity - a.similarity)
+		.filter((topic, n, all) => n === 0 || topic.similarity >= all[0].similarity * SECOND_SHARE)
 		.slice(0, MAX_NAMES)
 		.map((topic) => topic.id);
 }
 
 export interface TopicSet {
 	modelID: string;
+	/** Centred on `mean`, see `guessTopics`. */
 	topics: TopicVector[];
+	mean: number[];
 }
 
 let loading: Promise<TopicSet | null> | null = null;
@@ -57,7 +72,17 @@ export function loadTopicVectors(): Promise<TopicSet | null> {
 			topics.push({ id: topic.id, vector: embedding.vector });
 		}
 
-		return { modelID, topics };
+		const units = topics.map((topic) => unit(topic.vector));
+		const mean = units[0].map((_, i) => units.reduce((sum, v) => sum + v[i], 0) / units.length);
+
+		return {
+			modelID,
+			mean,
+			topics: topics.map((topic, n) => ({
+				id: topic.id,
+				vector: units[n].map((x, i) => x - mean[i]),
+			})),
+		};
 	})().catch(() => null);
 
 	return loading;

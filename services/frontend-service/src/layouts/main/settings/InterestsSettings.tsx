@@ -91,9 +91,11 @@ export default function InterestsSettings() {
 				{interests.map((interest, rank) => {
 					const guessed =
 						loaded?.topics && loaded.topics.modelID === profile?.modelID
-							? guessTopics(interest.vector, loaded.topics.topics).map((id) =>
-									t(`interests.topics.${id}`),
-								)
+							? guessTopics(
+									interest.vector,
+									loaded.topics.topics,
+									loaded.topics.mean,
+								).map((id) => t(`interests.topics.${id}`))
 							: [];
 					const title =
 						interest.name ??

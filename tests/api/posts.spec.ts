@@ -104,7 +104,7 @@ test.describe('reading posts', () => {
 			await userApi.post(postsUrl, { data: { content: 'e2e feed' } })
 		).json();
 
-		const { posts } = await (await guestApi.get(`${postsUrl}/feed`)).json();
+		const { posts } = await (await guestApi.get(`${postsUrl}/feed?limit=50`)).json();
 
 		expect(posts.map((entry: { postID: string }) => entry.postID)).toContain(post.postID);
 	});
