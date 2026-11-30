@@ -61,7 +61,7 @@ export function SearchBox({ initialValue = '', autoFocus = false }: SearchBoxPro
 						<span className='flex items-center gap-2 font-mono text-sm min-w-0'>
 							<ClockIcon
 								className='w-4 h-4 shrink-0 text-muted'
-								strokeWidth={1.25}
+								strokeWidth={2.25}
 							/>
 							<span className='truncate'>{text}</span>
 						</span>
@@ -150,7 +150,7 @@ export function SearchBox({ initialValue = '', autoFocus = false }: SearchBoxPro
 			<div className='flex items-center gap-3 bg-panel border border-line px-4 py-2.5 text-muted focus-within:border-accent'>
 				<MagnifyingGlassIcon
 					className='w-5 h-5 shrink-0'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 				<input
 					role='combobox'

@@ -196,7 +196,7 @@ export function CreatePostForm({
 						>
 							<PhotoIcon
 								className='w-5 h-5'
-								strokeWidth={1.25}
+								strokeWidth={2.25}
 							/>
 						</button>
 						{composer.isUploading && (

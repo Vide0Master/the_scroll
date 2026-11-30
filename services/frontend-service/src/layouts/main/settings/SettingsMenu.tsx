@@ -28,7 +28,7 @@ export default function SettingsMenu() {
 						{t(`settings.sections.${section}`)}
 						<ChevronRightIcon
 							className='w-5 h-5 text-muted'
-							strokeWidth={1.25}
+							strokeWidth={2.25}
 						/>
 					</Link>
 				))}

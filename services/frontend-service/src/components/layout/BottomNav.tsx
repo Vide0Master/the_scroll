@@ -31,7 +31,7 @@ export function BottomNav() {
 			>
 				<HomeIcon
 					className='w-6 h-6'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 			</NavLink>
 			<NavLink
@@ -41,7 +41,7 @@ export function BottomNav() {
 			>
 				<MagnifyingGlassIcon
 					className='w-6 h-6'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 			</NavLink>
 			{user && (
@@ -53,7 +53,7 @@ export function BottomNav() {
 					<span className='relative block'>
 						<BellIcon
 							className='w-6 h-6'
-							strokeWidth={1.25}
+							strokeWidth={2.25}
 						/>
 						<UnreadBadge count={unreadCount} />
 					</span>
@@ -67,7 +67,7 @@ export function BottomNav() {
 				>
 					<UserIcon
 						className='w-6 h-6'
-						strokeWidth={1.25}
+						strokeWidth={2.25}
 					/>
 				</NavLink>
 			)}
@@ -78,7 +78,7 @@ export function BottomNav() {
 			>
 				<Cog6ToothIcon
 					className='w-6 h-6'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 			</NavLink>
 			{!user && (
@@ -89,7 +89,7 @@ export function BottomNav() {
 				>
 					<UserIcon
 						className='w-6 h-6'
-						strokeWidth={1.25}
+						strokeWidth={2.25}
 					/>
 				</NavLink>
 			)}

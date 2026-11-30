@@ -58,7 +58,7 @@ export function Lightbox({ images, alts, index, onClose, onNavigate }: LightboxP
 			>
 				<XMarkIcon
 					className='w-7 h-7'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 			</button>
 
@@ -74,7 +74,7 @@ export function Lightbox({ images, alts, index, onClose, onNavigate }: LightboxP
 				>
 					<ChevronLeftIcon
 						className='w-8 h-8'
-						strokeWidth={1.25}
+						strokeWidth={2.25}
 					/>
 				</button>
 			)}
@@ -98,7 +98,7 @@ export function Lightbox({ images, alts, index, onClose, onNavigate }: LightboxP
 				>
 					<ChevronRightIcon
 						className='w-8 h-8'
-						strokeWidth={1.25}
+						strokeWidth={2.25}
 					/>
 				</button>
 			)}

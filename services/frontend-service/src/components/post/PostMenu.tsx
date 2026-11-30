@@ -9,7 +9,7 @@ export interface PostMenuItem {
 }
 
 const itemClass =
-	'block w-full text-left px-3 py-1.5 font-mono text-xs lowercase text-main hover:bg-hover';
+	'block w-full text-left px-3 py-1.5 font-mono text-xs lowercase text-main hover:text-accent';
 
 /** The "more" button of a post and the rarely used actions behind it (report, edit, delete, remove). */
 export function PostMenu({ items }: { items: PostMenuItem[] }) {
@@ -56,11 +56,11 @@ export function PostMenu({ items }: { items: PostMenuItem[] }) {
 				aria-haspopup='menu'
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen((open) => !open)}
-				className='flex items-center p-1.5 hover:text-main hover:bg-hover'
+				className='flex items-center p-1.5 hover:text-accent'
 			>
 				<EllipsisHorizontalIcon
 					className='size-[18px]'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 			</button>
 			{isOpen && (

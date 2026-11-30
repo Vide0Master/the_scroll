@@ -54,10 +54,9 @@ export function PostMatchPanel({ post, userID }: { post: FeedPost; userID: strin
 		<section
 			aria-label={t('post.matchTitle')}
 			data-testid='match-panel'
-			className='relative mt-2 border border-line p-3 text-xs'
+			className='text-xs'
 		>
-			<h3 className='font-mono uppercase tracking-wide'>{t('post.matchTitle')}</h3>
-			<p className='mt-1 text-muted'>{t('post.matchHint')}</p>
+			<p className='text-muted'>{t('post.matchHint')}</p>
 
 			{loaded.status === 'loading' && (
 				<p className='mt-2 text-muted'>{t('post.matchLoading')}</p>

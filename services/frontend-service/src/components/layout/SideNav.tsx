@@ -40,7 +40,7 @@ const itemClass = 'flex items-center gap-4 px-3 py-3 xl:pr-6 transition-colors';
 const labelClass = 'hidden xl:inline font-mono text-sm uppercase tracking-wide';
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
-	return `${itemClass} hover:bg-hover ${isActive ? 'font-semibold text-accent' : ''}`;
+	return `${itemClass} hover:text-accent ${isActive ? 'font-semibold text-accent' : ''}`;
 }
 
 export function SideNav() {
@@ -135,7 +135,7 @@ export function SideNav() {
 									>
 										<entry.icon
 											className='w-6 h-6 shrink-0'
-											strokeWidth={1.25}
+											strokeWidth={2.25}
 										/>
 										<span className={labelClass}>{entry.label}</span>
 									</span>
@@ -153,7 +153,7 @@ export function SideNav() {
 									<span className='relative'>
 										<entry.icon
 											className='w-6 h-6 shrink-0'
-											strokeWidth={1.25}
+											strokeWidth={2.25}
 										/>
 										<UnreadBadge count={entry.badge ?? 0} />
 									</span>
@@ -166,11 +166,11 @@ export function SideNav() {
 								type='button'
 								aria-label={t('nav.logout')}
 								onClick={() => void logout()}
-								className={`${itemClass} hover:bg-hover text-left`}
+								className={`${itemClass} hover:text-accent text-left`}
 							>
 								<ArrowRightOnRectangleIcon
 									className='w-6 h-6 shrink-0'
-									strokeWidth={1.25}
+									strokeWidth={2.25}
 								/>
 								<span className={labelClass}>{t('nav.logout')}</span>
 							</button>
@@ -192,7 +192,7 @@ export function SideNav() {
 							>
 								<PencilSquareIcon
 									className='w-6 h-6'
-									strokeWidth={1.25}
+									strokeWidth={2.25}
 								/>
 							</IconButton>
 						</div>
@@ -216,7 +216,7 @@ export function SideNav() {
 							>
 								<UserIcon
 									className='w-6 h-6'
-									strokeWidth={1.25}
+									strokeWidth={2.25}
 								/>
 							</IconButton>
 						)}

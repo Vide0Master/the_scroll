@@ -158,7 +158,7 @@ test.describe('embedding a post on the device', () => {
 			const card = userPage.locator('article', { hasText: text });
 			await card.locator('[data-action=match]').click();
 
-			const panel = card.getByTestId('match-panel');
+			const panel = userPage.getByRole('dialog').getByTestId('match-panel');
 			await expect(panel.getByText('Interest 1')).toBeVisible();
 			await expect(panel.getByText('1.00')).toBeVisible();
 			await expect(panel.getByRole('img')).toBeVisible();

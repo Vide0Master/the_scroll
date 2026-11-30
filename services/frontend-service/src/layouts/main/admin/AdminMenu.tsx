@@ -31,7 +31,7 @@ export default function AdminMenu() {
 						{t(`admin.tabs.${section}`)}
 						<ChevronRightIcon
 							className='w-5 h-5 text-muted'
-							strokeWidth={1.25}
+							strokeWidth={2.25}
 						/>
 					</Link>
 				))}

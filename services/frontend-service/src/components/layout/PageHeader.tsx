@@ -24,7 +24,7 @@ export function PageHeader({ title, onBack, children }: PageHeaderProps) {
 						>
 							<ArrowLeftIcon
 								className='w-5 h-5'
-								strokeWidth={1.25}
+								strokeWidth={2.25}
 							/>
 						</IconButton>
 					)}

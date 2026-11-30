@@ -9,11 +9,12 @@ import {
 	HeartIcon,
 } from '@heroicons/react/24/outline';
 import type { FeedPost } from '@the-scroll/types';
+import { WhorlIcon } from '../../elements/WhorlIcon';
 import { PostMenu, type PostMenuItem } from './PostMenu';
 
 const buttonClass =
-	'flex items-center gap-1.5 px-2 py-1.5 font-mono text-xs bg-none border-none text-inherit cursor-pointer hover:text-main hover:bg-hover pointer-events-auto';
-const inertClass = `${buttonClass} cursor-default opacity-60 hover:bg-transparent hover:text-inherit`;
+	'flex items-center gap-1.5 px-2 py-1.5 font-mono text-xs bg-none border-none text-inherit cursor-pointer hover:text-accent pointer-events-auto';
+const inertClass = `${buttonClass} cursor-default opacity-60 hover:text-inherit`;
 
 export interface PostActionsProps {
 	post: FeedPost;
@@ -27,6 +28,8 @@ export interface PostActionsProps {
 	onBookmark: () => void;
 	onRepost: () => void;
 	onShare: () => void;
+	/** Set on posts the vector search picked: adds the button that explains why. */
+	onMatch?: () => void;
 	onEdit: () => void;
 	onDelete: () => void;
 	onRemove: () => void;
@@ -50,6 +53,7 @@ export function PostActions({
 	onBookmark,
 	onRepost,
 	onShare,
+	onMatch,
 	onEdit,
 	onDelete,
 	onRemove,
@@ -80,7 +84,7 @@ export function PostActions({
 			>
 				<entry.icon
 					className='size-[18px]'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 					fill={
 						isActive && (name === 'like' || name === 'bookmark')
 							? 'currentColor'
@@ -143,13 +147,20 @@ export function PostActions({
 				label: t('post.share'),
 				onClick: onShare,
 			})}
+			{onMatch &&
+				action({
+					name: 'match',
+					icon: WhorlIcon,
+					label: t('post.match'),
+					onClick: onMatch,
+				})}
 			<span
 				className='ml-auto flex items-center gap-1.5 px-2 font-mono text-xs'
 				title={t('post.views', { count: post.viewCount })}
 			>
 				<EyeIcon
 					className='size-[18px]'
-					strokeWidth={1.25}
+					strokeWidth={2.25}
 				/>
 				{post.viewCount}
 			</span>

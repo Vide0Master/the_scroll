@@ -67,7 +67,7 @@ export function MediaAttachments({
 						>
 							<XMarkIcon
 								className='w-4 h-4'
-								strokeWidth={1.25}
+								strokeWidth={2.25}
 							/>
 						</button>
 					</div>
