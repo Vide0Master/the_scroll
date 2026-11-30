@@ -568,6 +568,19 @@ export const api = {
 			);
 			return response.data;
 		},
+		violations: async () => {
+			const response =
+				await apiClient.get<Types['api']['posts']['violations']['res']>(
+					'/posts/admin/violations',
+				);
+			return response.data;
+		},
+		cancelViolation: async (id: string) => {
+			const response = await apiClient.delete<
+				Types['api']['posts']['cancelViolation']['res']
+			>(`/posts/admin/violations/${id}`);
+			return response.data;
+		},
 		moderationList: async () => {
 			const response =
 				await apiClient.get<Types['api']['posts']['moderationList']['res']>(

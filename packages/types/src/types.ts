@@ -197,6 +197,20 @@ export interface ReportedPost {
 	lastReportedAt: string;
 }
 
+/** One row of the vector violation ledger, as the moderators see it. */
+export interface ViolationItem {
+	id: string;
+	authorID: string;
+	postID: string;
+	/** AUTO: the vector failed the check at post time. AUDIT: a moderator's audit found a mismatch. */
+	source: 'AUTO' | 'AUDIT';
+	cosine: number | null;
+	createdAt: string;
+	/** Set when a moderator withdrew it: it stays listed but no longer counts. */
+	cancelledAt: string | null;
+	author?: { userName: string; visibleName: string | null };
+}
+
 /** Days of activity that count towards trends and popularity. */
 export const TREND_WINDOW_DAYS = 3;
 
@@ -608,6 +622,18 @@ export interface Types {
 			byHashtag: {
 				req: { tag: string; limit?: number; cursor?: string };
 				res: { posts: FeedPost[]; nextCursor?: string; errorDetails?: BaseErrorResponse };
+			};
+			/** Moderators and admins: the violation ledger, newest first (the last 100), withdrawn ones included. */
+			violations: {
+				res: {
+					success: boolean;
+					violations?: ViolationItem[];
+					errorDetails?: BaseErrorResponse;
+				};
+			};
+			/** Moderators and admins: withdraws a violation; it stays in the ledger and stops counting. */
+			cancelViolation: {
+				res: { success: boolean; errorDetails?: BaseErrorResponse };
 			};
 			/** A moderator audits a post's stored vector against its text; a mismatch is a violation. */
 			audit: {

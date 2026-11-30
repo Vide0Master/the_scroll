@@ -5,6 +5,7 @@ import { AdminMetrics } from '../../../components/admin/AdminMetrics';
 import { AdminPosts } from '../../../components/admin/AdminPosts';
 import { AdminReports } from '../../../components/admin/AdminReports';
 import { AdminUsers } from '../../../components/admin/AdminUsers';
+import { AdminViolations } from '../../../components/admin/AdminViolations';
 import { SettingsSection } from '../../../components/layout/SettingsSection';
 
 export function AdminUsersPage() {
@@ -42,6 +43,19 @@ export function AdminPostsPage() {
 			backTo='/admin'
 		>
 			<AdminPosts />
+		</SettingsSection>
+	);
+}
+
+export function AdminViolationsPage() {
+	const { t } = useTranslation();
+
+	return (
+		<SettingsSection
+			title={t('admin.tabs.violations')}
+			backTo='/admin'
+		>
+			<AdminViolations />
 		</SettingsSection>
 	);
 }

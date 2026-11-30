@@ -168,6 +168,7 @@ export const ua: TranslationKeys = {
 			banned: 'Заблоковані',
 			reports: 'Скарги',
 			posts: 'Дописи',
+			violations: 'Порушення векторів',
 			metrics: 'Метрики',
 			replicas: 'Репліки',
 			messages: 'Скарги на повідомлення',
@@ -182,6 +183,19 @@ export const ua: TranslationKeys = {
 			auditMismatch: 'Вектор не відповідає тексту: порушення записано (рівень {{level}}).',
 			auditUnverifiable: 'Нічого порівнювати (немає вектора або інша модель).',
 			auditFailed: 'Не вдалося виконати перевірку.',
+		},
+		violations: {
+			summary: 'Враховано {{counted}}, скасовано {{withdrawn}}',
+			empty: 'Порушень немає.',
+			deletedAuthor: 'видалений акаунт',
+			sources: {
+				auto: 'Не пройшов перевірку під час публікації',
+				audit: 'Знайдено аудитом модератора',
+			},
+			cosine: 'косинус {{value}}',
+			withdrawn: 'скасовано',
+			withdraw: 'Скасувати',
+			withdrawFailed: 'Не вдалося скасувати. Спробуйте ще раз.',
 		},
 		messageReports: {
 			loadError: 'Не вдалося завантажити скарги. Спробуйте пізніше.',

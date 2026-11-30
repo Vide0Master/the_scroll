@@ -193,7 +193,7 @@ export async function createPost(
 // Shared by getFeed and getPostByID: ask user-service for the profile of each author id. Never
 // throws — a resolution failure just means posts come back with author: null, same as before
 // this existed.
-async function resolveAuthors(
+export async function resolveAuthors(
 	authorIDs: string[],
 	userServiceUrl?: string,
 ): Promise<Map<string, AuthorProfile>> {

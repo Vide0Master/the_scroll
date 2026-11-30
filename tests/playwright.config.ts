@@ -69,6 +69,7 @@ const areas = [
 			'e2e/moderation.spec.ts',
 			'api/reports.spec.ts',
 			'e2e/reports.spec.ts',
+			'e2e/violations.spec.ts',
 		],
 	},
 	{ name: 'roles', files: ['api/roles.spec.ts', 'e2e/roles.spec.ts'] },

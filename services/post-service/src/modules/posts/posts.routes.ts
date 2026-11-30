@@ -48,6 +48,7 @@ import {
 	removeBookmark,
 	dismissReports,
 	getFeed,
+	resolveAuthors,
 	getPostAuthorID,
 	getReportedPosts,
 	getModerationPosts,
@@ -536,8 +537,29 @@ export const postsRoutes: FastifyPluginAsync<PostsRoutesOptions> = async (fastif
 	fastify.get<{ Querystring: { authorID?: string } }>(
 		'/admin/violations',
 		{ preHandler: [fastify.authenticate, requireRole('ADMIN', 'MODERATOR')] },
-		async (request, reply) =>
-			reply.code(200).send({ violations: await listViolations(request.query.authorID) }),
+		async (request, reply) => {
+			const rows = await listViolations(request.query.authorID);
+			const authors = await resolveAuthors(
+				[...new Set(rows.map((row) => row.authorID))],
+				options.userServiceUrl,
+			);
+
+			return reply.code(200).send(
+				okResponse({
+					violations: rows.map((row) => {
+						const author = authors.get(row.authorID);
+
+						return {
+							...row,
+							author: author && {
+								userName: author.userName,
+								visibleName: author.visibleName,
+							},
+						};
+					}),
+				}),
+			);
+		},
 	);
 
 	// A moderator may withdraw a violation; it stays in the history and stops counting.
