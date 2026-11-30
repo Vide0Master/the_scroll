@@ -62,6 +62,7 @@ npm run test:unit           # pure logic, no stack needed
 npm run test:api            # HTTP against the services
 npm run test:e2e            # browser
 npm test                    # everything
+npm run test:coverage       # whole suite with V8 coverage of the services (stops both stacks; report in coverage/)
 ```
 
 `npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. CI runs the type check, unit and API tests and prints a summary on the run page.

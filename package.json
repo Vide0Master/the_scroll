@@ -14,6 +14,7 @@
 		"db:migrate": "dotenv -e .env -- ./migrate.sh",
 		"db:generate": "dotenv -e .env -- turbo run db:generate",
 		"test": "dotenv -e .env -- playwright test -c tests",
+		"test:coverage": "./tests/coverage/run.sh",
 		"test:unit": "dotenv -e .env -v PW_SKIP_STACK=1 -- playwright test -c tests --project=unit",
 		"test:api": "dotenv -e .env -- playwright test -c tests api/",
 		"test:e2e": "dotenv -e .env -- playwright test -c tests e2e/",
@@ -58,6 +59,7 @@
 	"devDependencies": {
 		"@playwright/test": "1.64.0-alpha-1789764292000",
 		"@types/node": "^26.4.0",
+		"c8": "^12.0.0",
 		"dotenv-cli": "^11.0.0",
 		"eslint": "^10.9.1",
 		"eslint-config-prettier": "^10.1.8",
