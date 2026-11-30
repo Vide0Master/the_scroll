@@ -11,6 +11,12 @@ A social network with a microservice backend where the **content processing happ
 
 The server never ranks or recommends anything. The one thing it does with vectors is a check: vector-service recomputes a post's vector from its text to catch forged vectors, and the result is not stored or used for ranking. Accounts that submit forged vectors are penalised (7 days, 30 days, then permanently) and hidden from non-followers in lists.
 
+## Architecture
+
+![Containers of The Scroll](docs/diagrams/c4-container.png)
+
+The browser talks only to the nginx gateway, which routes `/api/<service>` to the services (three replicas each). Services own their databases and call one another over HTTP or Redis streams. More diagrams (context, components, sequences, data models) are Mermaid sources in `docs/diagrams`; `npm run diagrams` renders them.
+
 ## Layout
 
 | Path                        | What it is                                                            |
@@ -52,7 +58,11 @@ npm run stack:dev           # start
 npm run stack:dev:down      # stop
 ```
 
-The in-browser model is not part of the repository. Without it posts are saved without a vector. Put the model files in `services/frontend-service/public/models/scroll-student-v4` to enable it.
+### The model
+
+The in-browser model is not part of the repository, so a fresh clone runs without it: the feed is chronological, posts are saved without a vector, search by meaning is off and vector-service starts with verification off (`VECTOR_VERIFY=off`). To enable it, put the model files in `services/frontend-service/public/models/scroll-student-v4` (git-ignored) and, for the integrity check, mount the same folder into vector-service (see `.env.prod.example`).
+
+The model is a small multilingual student distilled from the teacher BAAI/bge-m3 (MIT licence) on text from OPUS-100, Wikipedia and FineWeb-2; the training code is in `ml/`. Check the licences of those corpora before redistributing the weights.
 
 ## API
 
@@ -69,7 +79,7 @@ npm test                    # everything
 npm run test:coverage       # whole suite with V8 coverage of the services (stops both stacks; report in coverage/)
 ```
 
-`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. CI runs the type check, unit and API tests and prints a summary on the run page.
+`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. `.gitlab-ci.yml` runs lint, the type check, the unit tests and a dependency audit (the API and browser suites need the whole stack and run locally); on the default branch it also builds the images where a Docker runner exists.
 
 ## Production
 

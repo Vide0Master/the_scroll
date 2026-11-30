@@ -170,10 +170,11 @@ services:
         SERVICE: vector-service
     environment:
       <<: *env
-      # The verifier model is git-ignored: mount a copy of ml/runs/<n>/web here.
+      # The verifier model is git-ignored: mount a copy of ml/runs/<n>/web here. Without it
+      # (a fresh clone) the folder is empty and VECTOR_VERIFY must be off.
       VERIFIER_MODEL_DIR: /models/scroll-student-v4
     volumes:
-      - ${VERIFIER_MODEL_HOST_DIR:?set VERIFIER_MODEL_HOST_DIR}:/models/scroll-student-v4:ro
+      - ${VERIFIER_MODEL_HOST_DIR:-./docker/no-model}:/models/scroll-student-v4:ro
 
   # One instance on purpose: housekeeping that must not run once per replica.
   jobs-worker:
