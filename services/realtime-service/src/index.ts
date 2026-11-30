@@ -10,6 +10,7 @@ import {
 	trackSseConnection,
 } from '@the-scroll/backend-core';
 import type { Types } from '@the-scroll/types';
+import { apiDocs } from './openapi';
 
 /**
  * Holds the browsers' server-sent-event connections, so long-lived streams never compete with
@@ -42,6 +43,7 @@ async function unreadCounts(userID: string) {
 }
 
 const service = await createMicroservice({
+	docs: apiDocs,
 	name: 'realtime-service',
 	port,
 	cookieSecret,

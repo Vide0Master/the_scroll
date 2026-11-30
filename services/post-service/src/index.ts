@@ -11,6 +11,7 @@ import { createVectorClient } from './lib/vectors';
 import { validateUserSessionViaService } from './lib/authValidator';
 import { postsRoutes } from './modules/posts/posts.routes';
 import { internalRoutes } from './modules/internal/internal.routes';
+import { apiDocs } from './openapi';
 
 const port = Number(process.env.PORT_POSTS_SERVICE) || 3002;
 const cookieSecret = process.env.USER_SERVICE_COOKIE_SECRET;
@@ -48,6 +49,7 @@ const service = await createMicroservice({
 	validateSession: async (sessionID) => {
 		return validateUserSessionViaService(sessionID, userServiceUrl);
 	},
+	docs: apiDocs,
 	routes: [
 		{
 			prefix: '/internal',

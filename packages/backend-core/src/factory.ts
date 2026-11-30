@@ -4,6 +4,7 @@ import fastifyCors from '@fastify/cors';
 import { addReplicaHeader, gatewayCorsOptions, gatewayServerOptions } from './gateway';
 import { addStatusRoute } from './status';
 import { createAuthPlugin } from './plugins/auth';
+import { exportOpenApiIfAsked, registerOpenApi, type ApiDocs } from './openapi';
 import { BaseSessionUser } from './types/fastify';
 
 export interface ServiceRouteGroup {
@@ -17,6 +18,8 @@ export interface MicroserviceConfig {
 	cookieSecret: string;
 	validateSession?: (sessionID: string) => Promise<BaseSessionUser | null>;
 	routes?: ServiceRouteGroup[];
+	/** Route documentation for the OpenAPI export; every route must be described. */
+	docs?: ApiDocs;
 	setup?: (app: FastifyInstance) => Promise<void> | void;
 }
 
@@ -26,6 +29,12 @@ export async function createMicroservice(options: MicroserviceConfig) {
 	await app.register(fastifyCors, gatewayCorsOptions());
 
 	addReplicaHeader(app);
+
+	await registerOpenApi(app, {
+		service: options.name,
+		title: options.name,
+		docs: options.docs ?? {},
+	});
 
 	await app.register(fastifyCookie, {
 		secret: options.cookieSecret,
@@ -58,6 +67,9 @@ export async function createMicroservice(options: MicroserviceConfig) {
 		app,
 		start: async () => {
 			try {
+				if (await exportOpenApiIfAsked(app)) {
+					process.exit(0);
+				}
 				await app.listen({ port: options.port, host: '0.0.0.0' });
 				console.log(`[${options.name}] running on port ${options.port}`);
 			} catch (err) {

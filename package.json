@@ -46,6 +46,7 @@
 		"test:up": "dotenv -e .env -- docker compose -f dev-docker-compose.yml up -d --wait",
 		"play:posts": "dotenv -e .env -v PW_PLAYGROUND=1 -- playwright test -c tests --project=playground posts.play",
 		"seed:activity": "dotenv -e .env -- tsx tests/seed/activity.ts",
+		"openapi": "dotenv -e .env -- tsx tests/openapi/export.ts",
 		"seed:sim": "dotenv -e .env -- tsx tests/seed/sim/seed.ts",
 		"sim:run": "dotenv -e .env -- tsx tests/seed/sim/simulate.ts",
 		"role:set": "dotenv -e .env -- npm run role:set -w @the-scroll/auth-service --",

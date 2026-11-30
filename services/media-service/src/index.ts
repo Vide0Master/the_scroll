@@ -10,6 +10,7 @@ import { validateUserSessionViaService } from './lib/authValidator';
 import { mediaRoutes } from './modules/media/media.routes';
 import { internalRoutes } from './modules/internal/internal.routes';
 import { startOrphanSweeper } from './lib/orphanSweeper';
+import { apiDocs } from './openapi';
 
 const port = Number(process.env.PORT_MEDIA_SERVICE);
 const cookieSecret = process.env.USER_SERVICE_COOKIE_SECRET;
@@ -32,6 +33,7 @@ if (!fs.existsSync(uploadDir)) {
 }
 
 const service = await createMicroservice({
+	docs: apiDocs,
 	name: 'media-service',
 	port,
 	cookieSecret,

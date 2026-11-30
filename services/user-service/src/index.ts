@@ -1,5 +1,10 @@
 import process from 'node:process';
-import { consumeEvents, EVENT_STREAMS, redisUrlFromEnv } from '@the-scroll/backend-core';
+import {
+	consumeEvents,
+	EVENT_STREAMS,
+	exportOpenApiIfAsked,
+	redisUrlFromEnv,
+} from '@the-scroll/backend-core';
 import { config } from './config/env';
 import { buildApp } from './app';
 import { ensureSystemAccount, sendSystemMessage } from './lib/systemAccount';
@@ -11,6 +16,9 @@ async function start() {
 	const app = await buildApp();
 
 	try {
+		if (await exportOpenApiIfAsked(app)) {
+			process.exit(0);
+		}
 		await ensureSystemAccount();
 		await app.listen({ port: config.port, host: '0.0.0.0' });
 		console.log(`Users service running on port ${config.port}`);

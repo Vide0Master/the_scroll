@@ -4,6 +4,7 @@ import {
 	addStatusRoute,
 	createMediaUsageClient,
 	gatewayServerOptions,
+	registerOpenApi,
 } from '@the-scroll/backend-core';
 import cookiePlugin from './plugins/cookie';
 import corsPlugin from './plugins/cors';
@@ -20,10 +21,16 @@ import { internalRoutes } from './modules/notifications/internal.routes';
 import { settingsRoutes } from './modules/settings/settings.routes';
 import { config } from './config/env';
 import { profileRoutes } from './modules/profile/profile.routes';
+import { apiDocs } from './openapi';
 
 export async function buildApp() {
 	const fastify = Fastify(gatewayServerOptions());
 	addReplicaHeader(fastify);
+	await registerOpenApi(fastify, {
+		service: 'user-service',
+		title: 'user-service',
+		docs: apiDocs,
+	});
 
 	addStatusRoute(fastify, 'user-service', config.internalApiToken);
 

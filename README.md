@@ -54,6 +54,10 @@ npm run stack:dev:down      # stop
 
 The in-browser model is not part of the repository. Without it posts are saved without a vector. Put the model files in `services/frontend-service/public/models/scroll-student-v4` to enable it.
 
+## API
+
+`docs/openapi.json` describes every route as the gateway exposes it (`npm run openapi` rebuilds it from the services' route tables; no stack needed). Each service keeps its descriptions in `src/openapi.ts`; a unit test fails for a route without one.
+
 ## Tests
 
 ```bash

@@ -11,6 +11,7 @@ import { deleteVector } from './lib/qdrant';
 import { validateUserSessionViaService } from './lib/authValidator';
 import { vectorRoutes } from './modules/vectors/vectors.routes';
 import { internalRoutes } from './modules/internal/internal.routes';
+import { apiDocs } from './openapi';
 
 const port = Number(process.env.PORT_VECTOR_SERVICE);
 const cookieSecret = process.env.USER_SERVICE_COOKIE_SECRET;
@@ -27,6 +28,7 @@ if (!cookieSecret) {
 }
 
 const service = await createMicroservice({
+	docs: apiDocs,
 	name: 'vector-service',
 	port,
 	cookieSecret,
