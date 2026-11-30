@@ -1,0 +1,62 @@
+# Checks that need no database, services or browser: lint, types, unit tests, dependency audit.
+# The Playwright api/e2e suites need the whole stack (Postgres, Redis, Qdrant, the services), so
+# they run locally (`npm test`), not here. Image builds need a runner with Docker and the `docker`
+# tag; without one that job simply stays pending.
+image: node:24-slim
+
+stages: [check, build]
+
+default:
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+.install: &install
+  - npm ci --prefer-offline
+
+lint:
+  stage: check
+  script:
+    - *install
+    - npx eslint .
+
+typecheck:
+  stage: check
+  script:
+    - *install
+    - for s in jobs-worker mail-worker media-service post-service realtime-service user-service vector-service; do npx tsc --noEmit -p services/$s; done
+    - npx tsc -b services/frontend-service
+    - npx tsc -p tests
+
+unit:
+  stage: check
+  variables:
+    PW_SKIP_STACK: "1"
+  script:
+    - *install
+    - npx playwright test -c tests --project=unit
+
+audit:
+  stage: check
+  allow_failure: true
+  script:
+    - npm audit --omit=dev --audit-level=high
+
+# The model is not in the repository (see README); the web image builds without it.
+images:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  tags: [docker]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - docker build -f docker/gateway.Dockerfile -t scroll-gateway .
+    - docker build -f docker/web.Dockerfile -t scroll-web .
+    - for s in user-service post-service media-service vector-service realtime-service mail-worker jobs-worker; do docker build -f docker/service.Dockerfile --build-arg SERVICE=$s -t scroll-$s .; done
