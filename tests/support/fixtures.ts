@@ -6,7 +6,7 @@ import {
 	type Page,
 } from '@playwright/test';
 import { createAccount, deleteAccount, type TestAccount } from './accounts';
-import { API_URL, BASE_URL } from './env';
+import { API_URL, BASE_URL, forwardedFor } from './env';
 
 interface TestFixtures {
 	/** API client that is logged in as `account` (session cookie in its jar). */
@@ -41,13 +41,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 	],
 
 	guestApi: async ({ playwright }, use) => {
-		const context = await playwright.request.newContext();
+		const context = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await use(context);
 		await context.dispose();
 	},
 
 	userApi: async ({ playwright, account }, use) => {
-		const context = await playwright.request.newContext();
+		const context = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		const response = await context.post(`${API_URL}/auth/login`, {
 			data: { loginName: account.userName, password: account.password },
 		});
@@ -59,6 +59,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 	// The built-in context (used by the plain `page` of guest tests) gets the same font block.
 	context: async ({ context }, use) => {
 		await blockWebFonts(context);
+		await context.setExtraHTTPHeaders(forwardedFor());
 		await use(context);
 	},
 
@@ -66,6 +67,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 		const context = await browser.newContext({
 			baseURL: BASE_URL,
 			locale: 'en-US',
+			extraHTTPHeaders: forwardedFor(),
 			storageState: await userApi.storageState(),
 		});
 		await blockWebFonts(context);

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { API_URL } from '../support/env';
+import { API_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { png, removeUploaded } from '../support/media';
 import { chooseFromPostMenu, openPostMenu } from '../support/postMenu';
@@ -200,7 +200,7 @@ test.describe('deleting', () => {
 		otherAccount,
 		playwright,
 	}) => {
-		const other = await playwright.request.newContext();
+		const other = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await other.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});
@@ -240,7 +240,7 @@ test.describe('editing', () => {
 		playwright,
 		otherAccount,
 	}) => {
-		const other = await playwright.request.newContext();
+		const other = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await other.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});

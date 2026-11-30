@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { API_URL } from '../support/env';
+import { API_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 
 const background = (page: Page) =>
@@ -56,6 +56,7 @@ test.describe('themes with an account', () => {
 
 		const context = await browser.newContext({
 			baseURL,
+			extraHTTPHeaders: forwardedFor(),
 			storageState: await userApi.storageState(),
 		});
 		const page = await context.newPage();

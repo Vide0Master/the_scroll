@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { prisma as userDb } from '../../services/user-service/src/lib/prisma';
-import { API_URL } from '../support/env';
+import { API_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { signIn } from '../support/session';
 
@@ -131,7 +131,7 @@ test.describe('logout', () => {
 
 			const replay = await playwright.request.newContext({
 				// eslint-disable-next-line @typescript-eslint/naming-convention
-				extraHTTPHeaders: { Cookie: `accessToken=${token}` },
+				extraHTTPHeaders: { Cookie: `accessToken=${token}`, ...forwardedFor() },
 			});
 			expect((await replay.get(`${API_URL}/users/me`)).status()).toBe(401);
 			await replay.dispose();

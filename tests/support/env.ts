@@ -10,3 +10,18 @@ export const SERVICE_PORTS = {
 	vector: Number(process.env.PORT_VECTOR_SERVICE ?? 3024),
 	realtime: Number(process.env.PORT_REALTIME_SERVICE ?? 3025),
 };
+
+/**
+ * With `PW_SPOOF_IP=1` every client context gets its own made-up address in `X-Forwarded-For`.
+ * Against the production gateway (which trusts that header from private networks and limits
+ * requests per address) the whole suite would otherwise be one address and be rate-limited.
+ */
+export function forwardedFor(): Record<string, string> {
+	if (process.env.PW_SPOOF_IP !== '1') {
+		return {};
+	}
+
+	const octet = () => Math.floor(Math.random() * 254) + 1;
+	// eslint-disable-next-line @typescript-eslint/naming-convention
+	return { 'x-forwarded-for': `10.${octet()}.${octet()}.${octet()}` };
+}

@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import { API_URL } from '../support/env';
+import { API_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 
 const postsUrl = `${API_URL}/posts`;
@@ -33,7 +33,7 @@ test.describe('creating replies', () => {
 		playwright,
 	}) => {
 		const root = (await post(userApi, 'e2e root')).body.post;
-		const other = await playwright.request.newContext();
+		const other = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await other.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});

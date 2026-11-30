@@ -1,5 +1,5 @@
 import { POST_CONTENT_MAX_LENGTH, POST_MEDIA_MAX_FILES } from '@the-scroll/types';
-import { API_URL } from '../support/env';
+import { API_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 
 const postsUrl = `${API_URL}/posts`;
@@ -174,7 +174,7 @@ test.describe('editing posts', () => {
 	}) => {
 		const { post } = await (await userApi.post(postsUrl, { data: { content: 'mine' } })).json();
 
-		const intruder = await playwright.request.newContext();
+		const intruder = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await intruder.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});

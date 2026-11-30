@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext } from '@playwright/test';
-import { API_URL, BASE_URL } from '../support/env';
+import { API_URL, BASE_URL, forwardedFor } from '../support/env';
 import { expect, test } from '../support/fixtures';
 import { internalHeaders, mediaInternalUrl, sweep } from '../support/internal';
 import { png } from '../support/media';
@@ -148,7 +148,7 @@ test.describe('posts keep their files alive', () => {
 		account,
 	}) => {
 		const foreign = await upload(userApi);
-		const thief = await playwright.request.newContext();
+		const thief = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await thief.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});
@@ -193,7 +193,7 @@ test.describe('profile files', () => {
 		account,
 	}) => {
 		const foreign = await upload(userApi);
-		const other = await playwright.request.newContext();
+		const other = await playwright.request.newContext({ extraHTTPHeaders: forwardedFor() });
 		await other.post(`${API_URL}/auth/login`, {
 			data: { loginName: otherAccount.userName, password: otherAccount.password },
 		});
