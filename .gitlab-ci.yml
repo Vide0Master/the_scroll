@@ -69,6 +69,7 @@ tests:
     POSTGRES_MULTIPLE_DATABASES: users-service:admin,posts-service:admin,media-service:admin
   script:
     - *install
+    - npx playwright install chromium
     - cp ci/test.env .env
     - npm run db:generate
     - npm run db:deploy

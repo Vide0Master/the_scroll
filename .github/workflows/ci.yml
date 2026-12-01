@@ -101,6 +101,9 @@ jobs:
           PW_SKIP_STACK: '1'
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/reports/unit.json
 
+      # Even the API run starts with a browser test that warms up the dev server (tests/setup).
+      - run: npx playwright install --with-deps chromium
+
       # The API specs start the services themselves (see tests/playwright.config.ts).
       - run: npx playwright test -c tests api/
         env:
