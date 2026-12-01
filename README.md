@@ -79,7 +79,7 @@ npm test                    # everything
 npm run test:coverage       # whole suite with V8 coverage of the services (stops both stacks; report in coverage/)
 ```
 
-`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. `.gitlab-ci.yml` runs lint, the type check, the unit tests and a dependency audit, then a `tests` job with the API and browser suites against throw-away Postgres, Redis and Qdrant services (`ci/test.env`, no model, so verification is off); on the default branch it also builds the images where a Docker runner exists.
+`npm run test:<area>` runs one area (for example `test:posts` or `test:auth`); the areas are Playwright projects in `tests/playwright.config.ts`. Playwright starts the services itself, or reuses a running dev stack. `.github/workflows/ci.yml` runs lint, the type check and the unit tests in parallel, then the API suite (2 shards) and the browser suite (3 shards), each shard on its own Postgres, Redis and Qdrant (`suite.yml`); the run page shows a checklist of the stages and the failed specs. `.gitlab-ci.yml` runs lint, the type check, the unit tests and a dependency audit, then a `tests` job with the API and browser suites against throw-away Postgres, Redis and Qdrant services (`ci/test.env`, no model, so verification is off); on the default branch it also builds the images where a Docker runner exists.
 
 ## Production
 
